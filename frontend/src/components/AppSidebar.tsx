@@ -1,272 +1,125 @@
-// import React from "react";
-// import { useAuth } from "@/contexts/AuthContext";
-// import { useLocation, useNavigate, Link } from "react-router-dom";
-// import {
-//   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-//   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
-// } from "@/components/ui/sidebar";
-// import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-// import { Button } from "@/components/ui/button";
-// import {
-//   LayoutDashboard, Users, CalendarCheck, Briefcase, FileText, Building2, Megaphone,
-//   BarChart3, ClipboardCheck, Bell, Star, LogOut, Settings,
-// } from "lucide-react";
 
-// const hrMenuItems = [
-//   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-//   { title: "Employees", url: "/employees", icon: Users },
-//   { title: "Attendance", url: "/attendance", icon: CalendarCheck },
-//   { title: "Recruitment", url: "/recruitment", icon: Briefcase },
-//   { title: "Leave Management", url: "/leaves", icon: FileText },
-//   { title: "Branches", url: "/branches", icon: Building2 },
-//   { title: "Announcements", url: "/announcements", icon: Megaphone },
-//   { title: "Reports", url: "/reports", icon: BarChart3 },
-//   { title: "Certificates", url: "/certificates", icon: ClipboardCheck },
-//   { title: "Settings", url: "/settings", icon: Settings },
-// ];
 
-// const employeeMenuItems = [
-//   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-//   { title: "My Attendance", url: "/my-attendance", icon: CalendarCheck },
-//   { title: "My Leaves", url: "/my-leaves", icon: FileText },
-//   { title: "Performance", url: "/my-performance", icon: Star },
-//   { title: "Announcements", url: "/notifications", icon: Bell },
-//   { title: "Reports", url: "/my-reports", icon: BarChart3 },
-// ];
 
-// export function AppSidebar() {
-//   const { user, logout } = useAuth();
-//   const { state } = useSidebar();
-//   const collapsed = state === "collapsed";
-//   const location = useLocation();
-//   const navigate = useNavigate();
-
-//   const items = user?.role === "admin" ? hrMenuItems : employeeMenuItems;
-
-//   const handleLogout = () => {
-//     logout();
-//     navigate("/login");
-//   };
-
-//   return (
-//     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-//       <SidebarHeader className="p-4 border-b border-sidebar-border">
-//         {!collapsed && (
-//           <div className="flex items-center gap-3">
-//             <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
-//               <span className="text-primary-foreground font-display font-bold text-sm">HR</span>
-//             </div>
-//             <div>
-//               <h2 className="font-display font-bold text-sm text-sidebar-foreground">HR Portal</h2>
-//               <p className="text-xs text-muted-foreground capitalize">{user?.role} Panel</p>
-//             </div>
-//           </div>
-//         )}
-//         {collapsed && (
-//           <div className="flex justify-center">
-//             <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
-//               <span className="text-primary-foreground font-display font-bold text-sm">H</span>
-//             </div>
-//           </div>
-//         )}
-//       </SidebarHeader>
-
-//       <SidebarContent className="px-2 py-3">
-//         <SidebarGroup>
-//           <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-//             {!collapsed && "Menu"}
-//           </SidebarGroupLabel>
-//           <SidebarGroupContent>
-//             <SidebarMenu>
-//               {items.map((item) => {
-//                 const isActive = location.pathname === item.url;
-//                 return (
-//                   <SidebarMenuItem key={item.title}>
-//                     <SidebarMenuButton asChild>
-//                       <Link
-//                         to={item.url}
-//                         className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-//                           isActive
-//                             ? "bg-primary text-primary-foreground shadow-sm"
-//                             : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-//                         }`}
-//                       >
-//                         <item.icon className="w-4 h-4 flex-shrink-0" />
-//                         {!collapsed && <span>{item.title}</span>}
-//                       </Link>
-//                     </SidebarMenuButton>
-//                   </SidebarMenuItem>
-//                 );
-//               })}
-//             </SidebarMenu>
-//           </SidebarGroupContent>
-//         </SidebarGroup>
-//       </SidebarContent>
-
-//       <SidebarFooter className="p-3 border-t border-sidebar-border">
-//         {!collapsed ? (
-//           <div className="flex items-center gap-3">
-//             <Avatar className="w-9 h-9">
-//               <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-//                 {user?.name?.charAt(0) || "U"}
-//               </AvatarFallback>
-//             </Avatar>
-//             <div className="flex-1 min-w-0">
-//               <p className="text-sm font-medium text-sidebar-foreground truncate">{user?.name}</p>
-//               <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-//             </div>
-//             <Button variant="ghost" size="icon" onClick={handleLogout} className="flex-shrink-0 text-muted-foreground hover:text-destructive">
-//               <LogOut className="w-4 h-4" />
-//             </Button>
-//           </div>
-//         ) : (
-//           <Button variant="ghost" size="icon" onClick={handleLogout} className="w-full text-muted-foreground hover:text-destructive">
-//             <LogOut className="w-4 h-4" />
-//           </Button>
-//         )}
-//       </SidebarFooter>
-//     </Sidebar>
-//   );
-// }
-import React from "react";
+import React, { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
-} from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-  LayoutDashboard, Users, CalendarCheck, Briefcase, FileText, Building2, Megaphone,
-  BarChart3, ClipboardCheck, Bell, Star, LogOut, Settings,
+  LayoutDashboard, Users, CalendarCheck, Briefcase, FileText,
+  Building2, Megaphone, BarChart3, Settings, LogOut,
+  ChevronLeft, ChevronRight, DollarSign, ClipboardList,
 } from "lucide-react";
 
 const hrMenuItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Employees", url: "/employees", icon: Users },
-  { title: "Attendance", url: "/attendance", icon: CalendarCheck },
-  { title: "Recruitment", url: "/recruitment", icon: Briefcase },
-  { title: "Leave Management", url: "/leaves", icon: FileText },
-  { title: "Branches", url: "/branches", icon: Building2 },
-  { title: "Announcements", url: "/announcements", icon: Megaphone },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Certificates", url: "/certificates", icon: ClipboardCheck },
-  { title: "Settings", url: "/settings", icon: Settings },
+  { id: "dashboard", title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { id: "employees", title: "Employees", url: "/employees", icon: Users },
+  { id: "payroll", title: "Payroll", url: "/payroll", icon: DollarSign },
+  { id: "attendance", title: "Attendance", url: "/attendance", icon: CalendarCheck },
+  { id: "recruitment", title: "Recruitment", url: "/recruitment", icon: Briefcase },
+  { id: "leaves", title: "Leave Management", url: "/leaves", icon: FileText },
+  { id: "certificates", title: "certificates", url: "/certificates", icon: FileText },
+  { id: "branches", title: "Branches", url: "/branches", icon: Building2 },
+  { id: "announcements", title: "Announcements", url: "/announcements", icon: Megaphone },
+  { id: "reports", title: "Reports", url: "/reports", icon: BarChart3 },
+  { id: "settings", title: "Settings", url: "/settings", icon: Settings },
 ];
 
 const employeeMenuItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "My Attendance", url: "/my-attendance", icon: CalendarCheck },
-  { title: "My Leaves", url: "/my-leaves", icon: FileText },
-  { title: "Performance", url: "/my-performance", icon: Star },
-  { title: "Announcements", url: "/notifications", icon: Bell },
-  { title: "Reports", url: "/my-reports", icon: BarChart3 },
+  { id: "dashboard", title: "Dashboard", url: "/my-dashboard", icon: LayoutDashboard },
+  { id: "my-attendance", title: "My Attendance", url: "/my-attendance", icon: CalendarCheck },
+  { id: "my-leaves", title: "My Leaves", url: "/my-leaves", icon: FileText },
+  { id: "my-reports", title: "My Reports", url: "/my-reports", icon: ClipboardList },
+  { id: "performance", title: "Performance", url: "/my-performance", icon: BarChart3 },
 ];
 
 export function AppSidebar() {
   const { user, logout } = useAuth();
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Debug log
-  console.log("📱 Sidebar - User role:", user?.role);
-  console.log("📱 Sidebar - Menu items based on role:", user?.role === "admin" ? "HR Menu" : "Employee Menu");
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("goodfood_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
 
-  const items = user?.role === "admin" ? hrMenuItems : employeeMenuItems;
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem("goodfood_sidebar_collapsed", String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const isAdmin = user?.role === "admin";
+  const menuItems = isAdmin ? hrMenuItems : employeeMenuItems;
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/homepage");
+  };
+
+  const isActive = (url: string) => {
+    if (url === "/") return location.pathname === "/";
+    return location.pathname.startsWith(url);
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="p-4 border-b border-sidebar-border">
-        {!collapsed && (
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
-              <span className="text-primary-foreground font-display font-bold text-sm">HR</span>
-            </div>
-            <div>
-              <h2 className="font-display font-bold text-sm text-sidebar-foreground">HR Portal</h2>
-              <p className="text-xs text-muted-foreground capitalize">{user?.role} Panel</p>
-            </div>
-          </div>
-        )}
-        {collapsed && (
-          <div className="flex justify-center">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-display font-bold text-sm">H</span>
-            </div>
-          </div>
-        )}
-      </SidebarHeader>
+    <aside
+      className={`flex flex-col h-screen bg-sidebar border-r border-sidebar-border transition-all duration-300 flex-shrink-0 ${
+        collapsed ? "w-[64px]" : "w-64"
+      }`}
+    >
+      {/* Collapse Button */}
+      <div className="flex justify-center py-3 border-b border-sidebar-border">
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="p-2 rounded-lg hover:bg-sidebar-accent transition-colors"
+        >
+          {collapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
+        </button>
+      </div>
 
-      <SidebarContent className="px-2 py-3">
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-            {!collapsed && "Menu"}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => {
-                const isActive = location.pathname === item.url;
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild>
-                      <Link
-                        to={item.url}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                          isActive
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                        }`}
-                      >
-                        <item.icon className="w-4 h-4 flex-shrink-0" />
-                        {!collapsed && <span>{item.title}</span>}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto hide-scrollbar py-2 px-2 space-y-1">
+        {menuItems.map((item) => {
+          const active = isActive(item.url);
+          return (
+            <Link
+              key={item.id}
+              to={item.url}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                active
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
+                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              }`}
+            >
+              <item.icon className="w-4 h-4" />
+              {!collapsed && <span>{item.title}</span>}
+            </Link>
+          );
+        })}
+      </nav>
 
-      <SidebarFooter className="p-3 border-t border-sidebar-border">
-        {!collapsed ? (
-          <div className="flex items-center gap-3">
-            <Avatar className="w-9 h-9">
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                {user?.name?.charAt(0) || "U"}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-sidebar-foreground truncate">{user?.name}</p>
-              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-              <p className="text-xs text-primary font-semibold">Role: {user?.role}</p>
-            </div>
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="flex-shrink-0 text-muted-foreground hover:text-destructive">
-              <LogOut className="w-4 h-4" />
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Avatar className="w-9 h-9 mx-auto">
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                {user?.name?.charAt(0) || "U"}
-              </AvatarFallback>
-            </Avatar>
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="w-full text-muted-foreground hover:text-destructive">
-              <LogOut className="w-4 h-4" />
-            </Button>
-          </div>
-        )}
-      </SidebarFooter>
-    </Sidebar>
+      {/* Logout */}
+      <div className="p-3 border-t border-gray-200">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 w-full px-3 py-2 text-red-600 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
+        >
+          <LogOut className="w-4 h-4" />
+          {!collapsed && <span>Logout</span>}
+        </button>
+      </div>
+    </aside>
   );
 }

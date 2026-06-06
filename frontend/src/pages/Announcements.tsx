@@ -1,739 +1,888 @@
-// src/pages/Announcements.tsx
-import React, { useState, useEffect, useCallback } from 'react';
-import announcementService, { Announcement, SendAnnouncementRequest } from '@/services/announcementService';
-import employeeService, { Employee } from '@/services/employeeService';
-import { useToast } from '@/hooks/use-toast';
+﻿// import { useEffect, useMemo, useState } from "react";
+// import { Link, useNavigate } from "react-router-dom";
+// import announcementService, { Announcement } from "@/services/announcementService";
+// import { useAuth } from "@/contexts/AuthContext";
+// import { useToast } from "@/hooks/use-toast";
+// import { Button } from "@/components/ui/button";
+// import { Input } from "@/components/ui/input";
+// import { Badge } from "@/components/ui/badge";
+// import {
+//   Megaphone, RefreshCw, Plus, Search, Video, AlertCircle,
+//   Briefcase, Mail, ExternalLink, Calendar, Clock, MapPin, Users,
+// } from "lucide-react";
+// import {
+//   buildInboxSubject,
+//   buildInboxSnippet,
+//   formatInboxDate,
+//   formatDetailDate,
+//   getAnnouncementIcon,
+//   isUrgent,
+// } from "@/lib/announcementFormat";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// const IconBadge = ({ kind }: { kind: ReturnType<typeof getAnnouncementIcon> }) => {
+//   const base = "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold";
+//   switch (kind) {
+//     case "meeting":
+//       return (
+//         <div className={`${base} bg-primary/15 text-primary`}>
+//           <Video className="w-5 h-5" />
+//         </div>
+//       );
+//     case "urgent":
+//       return (
+//         <div className={`${base} bg-red-100 text-red-600`}>
+//           <AlertCircle className="w-5 h-5" />
+//         </div>
+//       );
+//     case "job":
+//       return (
+//         <div className={`${base} bg-purple-100 text-purple-700`}>
+//           <Briefcase className="w-5 h-5" />
+//         </div>
+//       );
+//     default:
+//       return (
+//         <div className={`${base} bg-muted text-muted-foreground`}>
+//           <Megaphone className="w-5 h-5" />
+//         </div>
+//       );
+//   }
+// };
 
-type ActiveTab = 'all' | 'important' | 'jobs' | 'meetings';
-type ModalType = 'general' | 'meeting' | 'job' | null;
+// const Announcements = () => {
+//   const { user } = useAuth();
+//   const navigate = useNavigate();
+//   const { toast } = useToast();
+//   const canCreate = user?.role === "admin" || user?.roles?.includes("HR");
 
-const TABS: { id: ActiveTab; label: string }[] = [
-  { id: 'all',       label: 'All announcements' },
-  { id: 'important', label: 'Important' },
-  { id: 'jobs',      label: 'Job postings' },
-  { id: 'meetings',  label: 'Meetings' },
+//   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+//   const [selected, setSelected] = useState<Announcement | null>(null);
+//   const [loading, setLoading] = useState(true);
+//   const [error, setError] = useState<string | null>(null);
+//   const [searchQ, setSearchQ] = useState("");
+//   const [typeFilter, setTypeFilter] = useState("all");
+
+//   const fetchAnnouncements = async () => {
+//     setLoading(true);
+//     setError(null);
+//     try {
+//       const data = await announcementService.getAllAnnouncements();
+//       setAnnouncements(Array.isArray(data) ? data : []);
+//     } catch (err: unknown) {
+//       setError("Unable to load announcements. Please try again.");
+//       console.error(err);
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   useEffect(() => {
+//     fetchAnnouncements();
+//   }, []);
+
+//   const visibleAnnouncements = useMemo(() => {
+//     let list = [...announcements].sort((a, b) => {
+//       const aDate = a.sentAt ? new Date(a.sentAt).getTime() : 0;
+//       const bDate = b.sentAt ? new Date(b.sentAt).getTime() : 0;
+//       return bDate - aDate;
+//     });
+
+//     if (typeFilter !== "all") {
+//       list = list.filter(a => (a.announcementType || "GENERAL").toUpperCase() === typeFilter);
+//     }
+
+//     if (searchQ.trim()) {
+//       const q = searchQ.toLowerCase();
+//       list = list.filter(
+//         a =>
+//           a.title?.toLowerCase().includes(q) ||
+//           a.message?.toLowerCase().includes(q) ||
+//           buildInboxSubject(a).toLowerCase().includes(q),
+//       );
+//     }
+
+//     return list;
+//   }, [announcements, searchQ, typeFilter]);
+
+//   useEffect(() => {
+//     if (visibleAnnouncements.length > 0 && !selected) {
+//       setSelected(visibleAnnouncements[0]);
+//     }
+//   }, [visibleAnnouncements, selected]);
+
+//   const copyMeetLink = (link: string) => {
+//     navigator.clipboard.writeText(link).then(() =>
+//       toast({ title: "Meeting link copied", description: "Share it with your team." }),
+//     );
+//   };
+
+//   return (
+//     <div className="p-6 lg:p-8 space-y-4 bg-background min-h-screen">
+//       {/* Header */}
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+//         <div>
+//           <h1 className="text-2xl font-black text-foreground">Announcements</h1>
+//           <p className="text-sm text-muted-foreground mt-0.5">
+//             Inbox-style view — same format as RITCO HRMS email notifications
+//           </p>
+//         </div>
+//         <div className="flex items-center gap-2">
+//           <Button variant="outline" size="sm" onClick={fetchAnnouncements} className="gap-1.5">
+//             <RefreshCw className="w-4 h-4" /> Refresh
+//           </Button>
+//           {canCreate && (
+//             <Button size="sm" className="gap-1.5" onClick={() => navigate("/announcements/create")}>
+//               <Plus className="w-4 h-4" /> New announcement
+//             </Button>
+//           )}
+//         </div>
+//       </div>
+
+//       {/* Toolbar */}
+//       <div className="flex flex-col sm:flex-row gap-3">
+//         <div className="relative flex-1 max-w-md">
+//           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+//           <Input
+//             placeholder="Search announcements…"
+//             value={searchQ}
+//             onChange={e => setSearchQ(e.target.value)}
+//             className="pl-9 h-10 bg-card"
+//           />
+//         </div>
+//         <div className="flex flex-wrap gap-2">
+//           {[
+//             { id: "all", label: "All" },
+//             { id: "GENERAL", label: "General" },
+//             { id: "MEETING", label: "Meetings" },
+//             { id: "JOB_POSTING", label: "Jobs" },
+//           ].map(f => (
+//             <button
+//               key={f.id}
+//               type="button"
+//               onClick={() => setTypeFilter(f.id)}
+//               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+//                 typeFilter === f.id
+//                   ? "bg-primary text-primary-foreground"
+//                   : "bg-card border border-border text-muted-foreground hover:bg-muted"
+//               }`}
+//             >
+//               {f.label}
+//             </button>
+//           ))}
+//         </div>
+//       </div>
+
+//       {/* Inbox + reading pane */}
+//       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 min-h-[560px]">
+//         {/* List — Gmail style */}
+//         <div className="lg:col-span-2 bg-card rounded-2xl border border-border overflow-hidden flex flex-col">
+//           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-muted/30">
+//             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+//               Inbox
+//             </span>
+//             <Badge variant="secondary" className="text-xs">
+//               {visibleAnnouncements.length}
+//             </Badge>
+//           </div>
+
+//           <div className="flex-1 overflow-y-auto">
+//             {loading ? (
+//               <p className="p-8 text-center text-sm text-muted-foreground">Loading…</p>
+//             ) : error ? (
+//               <p className="p-8 text-center text-sm text-red-600">{error}</p>
+//             ) : visibleAnnouncements.length === 0 ? (
+//               <p className="p-8 text-center text-sm text-muted-foreground">No announcements found.</p>
+//             ) : (
+//               visibleAnnouncements.map(announcement => {
+//                 const isActive = selected?.announcementId === announcement.announcementId;
+//                 const urgent = isUrgent(announcement.priority);
+//                 const iconKind = getAnnouncementIcon(announcement);
+
+//                 return (
+//                   <button
+//                     key={announcement.announcementId ?? announcement.title}
+//                     type="button"
+//                     onClick={() => setSelected(announcement)}
+//                     className={`w-full text-left border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/40 ${
+//                       isActive ? "bg-primary/5 border-l-4 border-l-primary" : "border-l-4 border-l-transparent"
+//                     }`}
+//                   >
+//                     <div className="flex gap-3">
+//                       <IconBadge kind={iconKind} />
+//                       <div className="min-w-0 flex-1">
+//                         <div className="flex items-baseline justify-between gap-2">
+//                           <p
+//                             className={`text-sm truncate ${urgent || !announcement.isRead ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}
+//                           >
+//                             {announcement.sentBy || "RITCO HRMS"}
+//                           </p>
+//                           <span className="text-[11px] text-muted-foreground flex-shrink-0">
+//                             {formatInboxDate(announcement.sentAt || announcement.createdAt)}
+//                           </span>
+//                         </div>
+//                         <p
+//                           className={`text-sm mt-0.5 line-clamp-1 ${urgent ? "font-bold text-foreground" : "font-medium text-foreground/80"}`}
+//                         >
+//                           {buildInboxSubject(announcement)}
+//                         </p>
+//                         <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+//                           {buildInboxSnippet(announcement)}
+//                         </p>
+//                       </div>
+//                     </div>
+//                   </button>
+//                 );
+//               })
+//             )}
+//           </div>
+//         </div>
+
+//         {/* Reading pane */}
+//         <div className="lg:col-span-3 bg-card rounded-2xl border border-border flex flex-col overflow-hidden">
+//           {!selected ? (
+//             <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm p-8">
+//               Select an announcement to read
+//             </div>
+//           ) : (
+//             <>
+//               <div className="px-6 py-5 border-b border-border">
+//                 <div className="flex items-start gap-3">
+//                   <IconBadge kind={getAnnouncementIcon(selected)} />
+//                   <div className="min-w-0 flex-1">
+//                     <h2 className="text-lg font-bold text-foreground leading-snug">
+//                       {buildInboxSubject(selected)}
+//                     </h2>
+//                     <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+//                       <span className="flex items-center gap-1">
+//                         <Mail className="w-3.5 h-3.5" />
+//                         {selected.sentBy || "RITCO HRMS"}
+//                       </span>
+//                       <span>·</span>
+//                       <span>{formatDetailDate(selected.sentAt || selected.createdAt)}</span>
+//                     </div>
+//                     <div className="flex flex-wrap gap-2 mt-3">
+//                       {isUrgent(selected.priority) && (
+//                         <Badge variant="destructive" className="text-xs">URGENT</Badge>
+//                       )}
+//                       <Badge variant="outline" className="text-xs">
+//                         Priority: {(selected.priority || "NORMAL").toUpperCase()}
+//                       </Badge>
+//                       <Badge variant="outline" className="text-xs">
+//                         Type: {(selected.announcementType || "GENERAL").replace(/_/g, " ")}
+//                       </Badge>
+//                       {(selected.announcementType === "MEETING" || selected.meetingLink) && (
+//                         <Badge className="text-xs bg-primary/15 text-primary border-0">Meeting</Badge>
+//                       )}
+//                     </div>
+//                   </div>
+//                 </div>
+//               </div>
+
+//               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+//                 {/* Metadata block — like email body header */}
+//                 <div className="rounded-xl bg-muted/40 border border-border p-4 text-sm space-y-2 font-mono text-muted-foreground">
+//                   <p>
+//                     <span className="text-foreground font-semibold">ANNOUNCEMENT</span>{" "}
+//                     {selected.title}
+//                   </p>
+//                   <p>Priority : {(selected.priority || "NORMAL").toUpperCase()}</p>
+//                   <p>Type : {(selected.announcementType || "GENERAL").replace(/_/g, " ")}</p>
+//                   <p>
+//                     Date :{" "}
+//                     {selected.sentAt
+//                       ? new Date(selected.sentAt).toISOString().split("T")[0]
+//                       : "—"}
+//                   </p>
+//                 </div>
+
+//                 <div className="prose prose-sm max-w-none">
+//                   <p className="text-foreground whitespace-pre-wrap leading-relaxed">
+//                     {selected.message || selected.content || "No message content."}
+//                   </p>
+//                 </div>
+
+//                 {/* Meeting section + Schedule / Join buttons */}
+//                 {(selected.announcementType === "MEETING" ||
+//                   selected.meetingLink ||
+//                   selected.meetingDate) && (
+//                   <div className="rounded-2xl border-2 border-primary/20 bg-primary/5 p-5 space-y-4">
+//                     <div className="flex items-center gap-2">
+//                       <Video className="w-5 h-5 text-primary" />
+//                       <h3 className="font-bold text-foreground">Google Meet</h3>
+//                     </div>
+
+//                     {selected.meetingDate && (
+//                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
+//                         <Calendar className="w-4 h-4" />
+//                         <span>{formatDetailDate(selected.meetingDate)}</span>
+//                         {selected.meetingDuration && (
+//                           <>
+//                             <Clock className="w-4 h-4 ml-2" />
+//                             <span>{selected.meetingDuration} min</span>
+//                           </>
+//                         )}
+//                       </div>
+//                     )}
+
+//                     {selected.meetingLocation && (
+//                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
+//                         <MapPin className="w-4 h-4" />
+//                         <span>{selected.meetingLocation}</span>
+//                       </div>
+//                     )}
+
+//                     {selected.maxParticipants && (
+//                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
+//                         <Users className="w-4 h-4" />
+//                         <span>Max {selected.maxParticipants} participants</span>
+//                       </div>
+//                     )}
+
+//                     <div className="flex flex-wrap gap-2 pt-1">
+//                       {selected.meetingLink ? (
+//                         <>
+//                           <Button asChild className="gap-2">
+//                             <a
+//                               href={selected.meetingLink}
+//                               target="_blank"
+//                               rel="noopener noreferrer"
+//                             >
+//                               <Video className="w-4 h-4" />
+//                               Join Google Meet
+//                               <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+//                             </a>
+//                           </Button>
+//                           <Button
+//                             variant="outline"
+//                             size="sm"
+//                             onClick={() => copyMeetLink(selected.meetingLink!)}
+//                           >
+//                             Copy link
+//                           </Button>
+//                         </>
+//                       ) : (
+//                         <p className="text-sm text-muted-foreground">
+//                           No meeting link attached. Contact HR for the join URL.
+//                         </p>
+//                       )}
+//                       {canCreate && (
+//                         <Button
+//                           variant="outline"
+//                           size="sm"
+//                           className="gap-2"
+//                           onClick={() => navigate("/announcements/create?type=MEETING")}
+//                         >
+//                           <Plus className="w-4 h-4" />
+//                           Schedule another meet
+//                         </Button>
+//                       )}
+//                     </div>
+//                   </div>
+//                 )}
+//               </div>
+//             </>
+//           )}
+//         </div>
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default Announcements;
+
+
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import announcementService, { Announcement } from "@/services/announcementService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Megaphone, RefreshCw, Plus, Search, Video, AlertCircle,
+  Briefcase, Mail, ExternalLink, Calendar, Clock, MapPin, Users,
+  Bell, ChevronRight, Inbox, Sparkles, Copy, Check,
+} from "lucide-react";
+import {
+  buildInboxSubject,
+  buildInboxSnippet,
+  formatInboxDate,
+  formatDetailDate,
+  getAnnouncementIcon,
+  isUrgent,
+} from "@/lib/announcementFormat";
+
+// ── Design tokens ──────────────────────────────────────────────────────────────
+const DARK_BLUE  = "#0f2d5e";
+const MID_BLUE   = "#1a56a0";
+const LIGHT_BLUE = "#dbeafe";
+const PALE_BLUE  = "#f0f6ff";
+
+// ── Type pill config ───────────────────────────────────────────────────────────
+const TYPE_FILTERS = [
+  { id: "all",         label: "All",      icon: "🔔" },
+  { id: "GENERAL",     label: "General",  icon: "📢" },
+  { id: "MEETING",     label: "Meetings", icon: "🎥" },
+  { id: "JOB_POSTING", label: "Jobs",     icon: "💼" },
 ];
 
-const PRIORITY_COLORS: Record<string, string> = {
-  HIGH:   'bg-red-100 text-red-800',
-  URGENT: 'bg-red-100 text-red-800',
-  MEDIUM: 'bg-yellow-100 text-yellow-800',
-  LOW:    'bg-green-100 text-green-800',
-  NORMAL: 'bg-green-100 text-green-800',
+// ── Icon badge ─────────────────────────────────────────────────────────────────
+type IconKind = "meeting" | "urgent" | "job" | "general";
+
+const getKind = (ann: Announcement): IconKind => {
+  const kind = (ann as any).getAnnouncementIcon ? (ann as any).getAnnouncementIcon() : null;
+  if (kind) return kind;
+  if (ann.announcementType === "MEETING" || ann.meetingLink) return "meeting";
+  if ((ann.priority || "").toUpperCase() === "URGENT" || (ann.priority || "").toUpperCase() === "HIGH") return "urgent";
+  if (ann.announcementType === "JOB_POSTING") return "job";
+  return "general";
 };
 
-const TYPE_COLORS: Record<string, string> = {
-  MEETING:    'bg-amber-100 text-amber-800',
-  JOB_POSTING:'bg-emerald-100 text-emerald-800',
-  LOAN_REQUEST:'bg-purple-100 text-purple-800',
+const KIND_CONFIG: Record<IconKind, { bg: string; color: string; icon: React.ReactNode; label: string }> = {
+  meeting: { bg: "#eff6ff", color: MID_BLUE,    icon: <Video className="w-4 h-4" />,        label: "Meeting"  },
+  urgent:  { bg: "#fef2f2", color: "#dc2626",    icon: <AlertCircle className="w-4 h-4" />,  label: "Urgent"   },
+  job:     { bg: "#f5f3ff", color: "#7c3aed",    icon: <Briefcase className="w-4 h-4" />,    label: "Job"      },
+  general: { bg: "#f0fdf4", color: "#059669",    icon: <Megaphone className="w-4 h-4" />,    label: "General"  },
 };
 
-// ── Empty forms ───────────────────────────────────────────────────────────────
-
-const emptyGeneral = {
-  title: '', message: '', priority: 'NORMAL', announcementType: 'GENERAL',
-  targetType: 'ALL' as 'ALL' | 'SPECIFIC' | 'BRANCH',
-  selectedBranch: '',
+const IconBadge = ({ kind, size = "sm" }: { kind: IconKind; size?: "sm" | "lg" }) => {
+  const cfg = KIND_CONFIG[kind];
+  const dim = size === "lg" ? "w-12 h-12" : "w-9 h-9";
+  return (
+    <div className={`${dim} rounded-xl flex items-center justify-center shrink-0`}
+      style={{ background: cfg.bg, color: cfg.color }}>
+      {kind === "meeting" && size === "lg" ? <Video className="w-5 h-5" /> :
+       kind === "urgent"  && size === "lg" ? <AlertCircle className="w-5 h-5" /> :
+       kind === "job"     && size === "lg" ? <Briefcase className="w-5 h-5" /> :
+       kind === "general" && size === "lg" ? <Megaphone className="w-5 h-5" /> :
+       cfg.icon}
+    </div>
+  );
 };
 
-const emptyMeeting = {
-  title: '', message: '', meetingDate: '', meetingDuration: '60',
-  meetingLocation: '', meetingLink: '', meetingType: 'GENERAL',
-  targetType: 'ALL' as 'ALL' | 'SPECIFIC',
+// ── Priority badge ─────────────────────────────────────────────────────────────
+const PriorityBadge = ({ priority }: { priority?: string }) => {
+  const p = (priority || "NORMAL").toUpperCase();
+  const styles: Record<string, { bg: string; color: string }> = {
+    URGENT: { bg: "#fef2f2", color: "#dc2626" },
+    HIGH:   { bg: "#fff7ed", color: "#c2410c" },
+    NORMAL: { bg: "#f0f9ff", color: MID_BLUE  },
+    LOW:    { bg: "#f0fdf4", color: "#059669"  },
+  };
+  const s = styles[p] || styles.NORMAL;
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+      style={{ background: s.bg, color: s.color }}>
+      {p === "URGENT" && <AlertCircle className="w-3 h-3" />}
+      {p}
+    </span>
+  );
 };
 
-const emptyJob = {
-  title: '', message: '', jobPosition: '', jobDepartment: '',
-  jobLocation: '', jobType: 'Full-time', salaryRange: '',
-  applicationDeadline: '', positionsAvailable: '1',
-  qualifications: '', responsibilities: '',
+// ── Relative date ──────────────────────────────────────────────────────────────
+const RelDate = ({ value }: { value?: string }) => {
+  if (!value) return <span className="text-gray-400">—</span>;
+  const d = new Date(value);
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffDays = Math.floor(diffMs / 86400000);
+  let label = "";
+  if (diffDays === 0) label = "Today";
+  else if (diffDays === 1) label = "Yesterday";
+  else if (diffDays < 7) label = `${diffDays}d ago`;
+  else label = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return <span>{label}</span>;
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-const isImportant = (a: Announcement) => !!(a.isImportant ?? a.important ?? false);
-
-const fmt = (d?: string | null) => {
-  if (!d) return 'N/A';
-  try {
-    return new Date(d).toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-  } catch { return d; }
-};
-
-const typeLabel = (t?: string | null) =>
-  t ? t.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : null;
-
-const priorityColor = (p?: string | null) =>
-  PRIORITY_COLORS[(p ?? '').toUpperCase()] ?? 'bg-gray-100 text-gray-700';
-
-const typeColor = (t?: string | null) =>
-  TYPE_COLORS[(t ?? '').toUpperCase()] ?? 'bg-blue-50 text-blue-700';
-
-// ── Main Component ────────────────────────────────────────────────────────────
-
-const Announcements: React.FC = () => {
+// ── Main component ─────────────────────────────────────────────────────────────
+const Announcements = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
+  const canCreate = user?.role === "admin" || user?.roles?.includes("HR");
 
-  // List state
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState<string | null>(null);
-  const [activeTab,     setActiveTab]     = useState<ActiveTab>('all');
+  const [selected, setSelected]           = useState<Announcement | null>(null);
+  const [loading, setLoading]             = useState(true);
+  const [error, setError]                 = useState<string | null>(null);
+  const [searchQ, setSearchQ]             = useState("");
+  const [typeFilter, setTypeFilter]       = useState("all");
+  const [copied, setCopied]               = useState(false);
 
-  // Detail modal
-  const [selected,  setSelected]  = useState<Announcement | null>(null);
-  const [detailOpen,setDetailOpen]= useState(false);
-
-  // Stats
-  const [stats, setStats] = useState({ total: 0, jobs: 0, meetings: 0, pendingLoans: 0 });
-
-  // Compose modals
-  const [modal,       setModal]       = useState<ModalType>(null);
-  const [submitting,  setSubmitting]  = useState(false);
-
-  // Employee picker (used by general + meeting modals)
-  const [allEmployees,    setAllEmployees]    = useState<Employee[]>([]);
-  const [empSearch,       setEmpSearch]       = useState('');
-  const [selectedEmps,    setSelectedEmps]    = useState<Employee[]>([]);
-
-  // Forms
-  const [generalForm, setGeneralForm] = useState({ ...emptyGeneral });
-  const [meetingForm, setMeetingForm] = useState({ ...emptyMeeting });
-  const [jobForm,     setJobForm]     = useState({ ...emptyJob });
-
-  // ── Fetch ───────────────────────────────────────────────────────────────────
-
-  const fetchList = useCallback(async () => {
+  const fetchAnnouncements = async () => {
     setLoading(true); setError(null);
     try {
-      let data: Announcement[] = [];
-      switch (activeTab) {
-        case 'important': data = await announcementService.getImportantAnnouncements(); break;
-        case 'jobs':      data = await announcementService.getActiveJobPostings();      break;
-        case 'meetings':  data = await announcementService.getUpcomingMeetings();       break;
-        default:          data = await announcementService.getAllAnnouncements();        break;
-      }
-      setAnnouncements(Array.isArray(data) ? data.filter(Boolean) : []);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg.includes('boolean') || msg.includes('isActive')
-        ? 'Some announcements have data issues. Contact your administrator.'
-        : 'Failed to load announcements. Please try again.');
+      const data = await announcementService.getAllAnnouncements();
+      setAnnouncements(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError("Unable to load announcements. Please try again.");
     } finally { setLoading(false); }
-  }, [activeTab]);
+  };
 
-  const fetchStats = useCallback(async () => {
-    try {
-      const s = await announcementService.getStatistics() as Record<string, number>;
-      setStats({
-        total:        s.total        ?? 0,
-        jobs:         s.jobPostings  ?? 0,
-        meetings:     s.meetings     ?? 0,
-        pendingLoans: s.pendingLoans ?? 0,
-      });
-    } catch { /* silent */ }
-  }, []);
+  useEffect(() => { fetchAnnouncements(); }, []);
 
-  const fetchEmployees = useCallback(async () => {
-    try { setAllEmployees(await employeeService.getAllEmployees()); } catch { /* silent */ }
-  }, []);
+  const visible = useMemo(() => {
+    let list = [...announcements].sort((a, b) =>
+      new Date(b.sentAt || b.createdAt || 0).getTime() - new Date(a.sentAt || a.createdAt || 0).getTime()
+    );
+    if (typeFilter !== "all")
+      list = list.filter(a => (a.announcementType || "GENERAL").toUpperCase() === typeFilter);
+    if (searchQ.trim()) {
+      const q = searchQ.toLowerCase();
+      list = list.filter(a =>
+        a.title?.toLowerCase().includes(q) ||
+        a.message?.toLowerCase().includes(q) ||
+        buildInboxSubject(a).toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [announcements, searchQ, typeFilter]);
 
-  useEffect(() => { fetchList(); },     [fetchList]);
-  useEffect(() => { fetchStats(); },    [fetchStats]);
-  useEffect(() => { fetchEmployees(); }, [fetchEmployees]);
-
-  // Keyboard close
   useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setDetailOpen(false); setModal(null); }
-    };
-    document.addEventListener('keydown', fn);
-    return () => document.removeEventListener('keydown', fn);
-  }, []);
+    if (visible.length > 0 && !selected) setSelected(visible[0]);
+  }, [visible, selected]);
 
-  // ── Employee picker helpers ─────────────────────────────────────────────────
-
-  const filteredEmps = allEmployees.filter(e => {
-    const q = empSearch.toLowerCase();
-    return !selectedEmps.find(s => s.employeeId === e.employeeId) &&
-      (`${e.firstName} ${e.lastName}`.toLowerCase().includes(q) ||
-       e.email?.toLowerCase().includes(q));
-  }).slice(0, 6);
-
-  const addEmp    = (emp: Employee) => setSelectedEmps(prev => [...prev, emp]);
-  const removeEmp = (id: number)    => setSelectedEmps(prev => prev.filter(e => e.employeeId !== id));
-
-  // ── Build targets from form ─────────────────────────────────────────────────
-
-  const buildTargets = (targetType: string, selectedBranch = ''): SendAnnouncementRequest['targets'] => {
-    if (targetType === 'ALL')      return [{ targetType: 'ALL' }];
-    if (targetType === 'BRANCH')   return [{ targetType: 'BRANCH', targetValue: selectedBranch }];
-    if (targetType === 'SPECIFIC') return selectedEmps.map(e => ({ targetType: 'USER', targetValue: String(e.employeeId) }));
-    return [{ targetType: 'ALL' }];
+  const copyLink = (link: string) => {
+    navigator.clipboard.writeText(link).then(() => {
+      setCopied(true);
+      toast({ title: "Meeting link copied" });
+      setTimeout(() => setCopied(false), 2000);
+    });
   };
 
-  // ── Send general announcement ───────────────────────────────────────────────
-
-  const sendGeneral = async () => {
-    if (!generalForm.title.trim() || !generalForm.message.trim()) {
-      toast({ title: 'Required', description: 'Title and message are required.', variant: 'destructive' }); return;
-    }
-    if (generalForm.targetType === 'SPECIFIC' && selectedEmps.length === 0) {
-      toast({ title: 'Required', description: 'Select at least one recipient.', variant: 'destructive' }); return;
-    }
-    setSubmitting(true);
-    try {
-      await announcementService.createAndSend({
-        title:    generalForm.title,
-        message:  generalForm.message,
-        priority: generalForm.priority,
-        status:   'SENT',
-        targets:  buildTargets(generalForm.targetType, generalForm.selectedBranch),
-        channels: ['EMAIL', 'IN_APP'],
-      });
-      toast({ title: 'Announcement sent!', description: `Dispatched to ${generalForm.targetType === 'ALL' ? 'all employees' : `${selectedEmps.length} employee(s)`}.` });
-      setModal(null);
-      setGeneralForm({ ...emptyGeneral });
-      setSelectedEmps([]);
-      await fetchList(); await fetchStats();
-    } catch (err: unknown) {
-      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
-    } finally { setSubmitting(false); }
-  };
-
-  // ── Schedule meeting ────────────────────────────────────────────────────────
-
-  const sendMeeting = async () => {
-    if (!meetingForm.title.trim() || !meetingForm.meetingDate) {
-      toast({ title: 'Required', description: 'Title and meeting date are required.', variant: 'destructive' }); return;
-    }
-    setSubmitting(true);
-    try {
-      const ann = await announcementService.createMeetingAnnouncement({
-        title:           meetingForm.title,
-        message:         meetingForm.message,
-        announcementType:'MEETING',
-        meetingDate:     meetingForm.meetingDate,
-        meetingDuration: meetingForm.meetingDuration ? Number(meetingForm.meetingDuration) : undefined,
-        meetingLocation: meetingForm.meetingLocation || undefined,
-        meetingLink:     meetingForm.meetingLink     || undefined,
-        meetingType:     meetingForm.meetingType     || undefined,
-        priority:        'NORMAL',
-        status:          'DRAFT',
-      });
-      // Now send invites
-      if (ann.announcementId) {
-        await announcementService.sendExisting(ann.announcementId, ['EMAIL', 'IN_APP']);
-      }
-      toast({ title: 'Meeting scheduled!', description: 'Invites sent to recipients.' });
-      setModal(null);
-      setMeetingForm({ ...emptyMeeting });
-      setSelectedEmps([]);
-      await fetchList(); await fetchStats();
-    } catch (err: unknown) {
-      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
-    } finally { setSubmitting(false); }
-  };
-
-  // ── Post job ────────────────────────────────────────────────────────────────
-
-  const postJob = async () => {
-    if (!jobForm.jobPosition.trim() || !jobForm.title.trim()) {
-      toast({ title: 'Required', description: 'Title and position are required.', variant: 'destructive' }); return;
-    }
-    setSubmitting(true);
-    try {
-      await announcementService.createJobPosting({
-        title:               jobForm.title,
-        message:             jobForm.message,
-        announcementType:    'JOB_POSTING',
-        jobPosition:         jobForm.jobPosition,
-        jobDepartment:       jobForm.jobDepartment    || undefined,
-        jobLocation:         jobForm.jobLocation      || undefined,
-        jobType:             jobForm.jobType          || undefined,
-        salaryRange:         jobForm.salaryRange      || undefined,
-        applicationDeadline: jobForm.applicationDeadline || undefined,
-        positionsAvailable:  jobForm.positionsAvailable ? Number(jobForm.positionsAvailable) : undefined,
-        qualifications:      jobForm.qualifications   || undefined,
-        responsibilities:    jobForm.responsibilities || undefined,
-        priority:            'NORMAL',
-        status:              'DRAFT',
-      });
-      toast({ title: 'Job posting published!', description: 'Visible to all employees.' });
-      setModal(null);
-      setJobForm({ ...emptyJob });
-      await fetchList(); await fetchStats();
-    } catch (err: unknown) {
-      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
-    } finally { setSubmitting(false); }
-  };
-
-  // ── Loading / Error states ──────────────────────────────────────────────────
-
-  if (loading) return (
-    <div className="flex flex-col items-center justify-center h-64 gap-3">
-      <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-      <p className="text-sm text-gray-500">Loading announcements…</p>
-    </div>
-  );
-
-  if (error) return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="bg-red-50 border border-red-200 rounded-lg p-6 flex items-start gap-3">
-        <span className="text-red-500 text-xl mt-0.5">⚠</span>
-        <div>
-          <p className="font-semibold text-red-800">Unable to load announcements</p>
-          <p className="text-sm text-red-700 mt-1">{error}</p>
-          <button onClick={fetchList} className="mt-3 px-4 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700">
-            Try again
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ── Render ──────────────────────────────────────────────────────────────────
+  const urgentCount = announcements.filter(a => isUrgent(a.priority)).length;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+    <div className="min-h-screen bg-gray-50/50 p-4 lg:p-6 space-y-5">
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Announcements</h1>
-          <p className="text-sm text-gray-500 mt-1">Compose and manage workforce communications</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <button
-            onClick={() => { setModal('meeting'); setSelectedEmps([]); }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 font-medium"
-          >
-            📅 Schedule meeting
-          </button>
-          <button
-            onClick={() => { setModal('job'); }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 font-medium"
-          >
-            💼 Post job
-          </button>
-          <button
-            onClick={() => { setModal('general'); setSelectedEmps([]); }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-          >
-            + New announcement
-          </button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {[
-          { label: 'Total sent',    value: stats.total },
-          { label: 'Job postings',  value: stats.jobs },
-          { label: 'Meetings',      value: stats.meetings },
-          { label: 'Pending loans', value: stats.pendingLoans },
-        ].map(s => (
-          <div key={s.label} className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
-            <p className="text-xs text-gray-400 uppercase tracking-wide">{s.label}</p>
-            <p className="text-2xl font-semibold mt-1">{s.value}</p>
+      {/* ── Page header ─────────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm text-white shrink-0"
+            style={{ background: `linear-gradient(135deg, ${DARK_BLUE}, ${MID_BLUE})` }}>
+            <Bell className="w-5 h-5" />
           </div>
-        ))}
+          <div>
+            <h1 className="text-xl font-black text-gray-900">Announcements</h1>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {announcements.length} messages · {urgentCount > 0 && <span className="text-red-500 font-semibold">{urgentCount} urgent</span>}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={fetchAnnouncements}
+            className="gap-1.5 rounded-xl text-xs h-8 border-gray-200">
+            <RefreshCw className="w-3.5 h-3.5" />Refresh
+          </Button>
+          {canCreate && (
+            <button onClick={() => navigate("/announcements/create")}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shadow-sm transition-opacity hover:opacity-90"
+              style={{ background: `linear-gradient(135deg, ${DARK_BLUE}, ${MID_BLUE})` }}>
+              <Plus className="w-4 h-4" />New announcement
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-gray-200 mb-6">
-        <nav className="-mb-px flex gap-6">
-          {TABS.map(t => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={[
-                'py-2 border-b-2 text-sm font-medium transition-colors',
-                activeTab === t.id
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700',
-              ].join(' ')}
-            >
-              {t.label}
+      {/* ── Type filters ────────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Input
+            placeholder="Search announcements…"
+            value={searchQ}
+            onChange={e => setSearchQ(e.target.value)}
+            className="pl-9 h-9 rounded-xl bg-white border-gray-200 text-sm"
+          />
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {TYPE_FILTERS.map(f => (
+            <button key={f.id} type="button" onClick={() => setTypeFilter(f.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                typeFilter === f.id
+                  ? "text-white border-transparent shadow-sm"
+                  : "bg-white border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700"
+              }`}
+              style={typeFilter === f.id ? { background: `linear-gradient(135deg, ${DARK_BLUE}, ${MID_BLUE})` } : {}}>
+              {f.icon} {f.label}
             </button>
           ))}
-        </nav>
+        </div>
       </div>
 
-      {/* List */}
-      <div className="space-y-3">
-        {announcements.length === 0 ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl">
-            <p className="text-gray-400 text-sm">No announcements found</p>
+      {/* ── Inbox + reading pane ────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4" style={{ minHeight: 580 }}>
+
+        {/* ── Left: message list ─────────────────────────────────────────────── */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 overflow-hidden flex flex-col shadow-sm">
+
+          {/* List header */}
+          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between"
+            style={{ background: PALE_BLUE }}>
+            <div className="flex items-center gap-2">
+              <Inbox className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: DARK_BLUE }}>Inbox</span>
+            </div>
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px] font-bold"
+              style={{ background: MID_BLUE }}>
+              {visible.length}
+            </span>
           </div>
-        ) : announcements.map(ann => (
-          <div
-            key={ann.announcementId ?? `ann-${ann.title}-${ann.sentAt}`}
-            role="button"
-            tabIndex={0}
-            onClick={() => { setSelected(ann); setDetailOpen(true); }}
-            onKeyDown={e => e.key === 'Enter' && (setSelected(ann), setDetailOpen(true))}
-            className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-shadow cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                  {isImportant(ann) && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Important</span>
-                  )}
-                  {ann.priority && (
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${priorityColor(ann.priority)}`}>
-                      {ann.priority} priority
-                    </span>
-                  )}
-                  {ann.announcementType && (
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeColor(ann.announcementType)}`}>
-                      {typeLabel(ann.announcementType)}
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-sm font-semibold text-gray-900 mb-1 truncate">{ann.title}</h3>
-                <p className="text-xs text-gray-500 line-clamp-2">
-                  {ann.message ?? ann.content ?? ''}
-                </p>
-                {ann.meetingDate && (
-                  <p className="text-xs text-gray-400 mt-1">Meeting: {fmt(ann.meetingDate)}</p>
-                )}
-                {ann.jobPosition && (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Position: {ann.jobPosition}{ann.jobLocation ? ` · ${ann.jobLocation}` : ''}
-                  </p>
-                )}
-                <p className="text-xs text-gray-300 mt-2">
-                  Posted {fmt(ann.sentAt ?? ann.createdAt)}{ann.sentBy ? ` · by ${ann.sentBy}` : ''}
-                </p>
+
+          {/* List items */}
+          <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-16 gap-3">
+                <div className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
+                  style={{ borderColor: `${MID_BLUE} transparent transparent transparent` }} />
+                <p className="text-xs text-gray-400">Loading…</p>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Detail modal ──────────────────────────────────────────────────── */}
-      {detailOpen && selected && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          onClick={e => e.target === e.currentTarget && setDetailOpen(false)}
-          role="dialog" aria-modal="true"
-        >
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex justify-between items-start">
-              <h2 className="text-lg font-semibold pr-4">{selected.title}</h2>
-              <button onClick={() => setDetailOpen(false)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
-            </div>
-            <div className="p-6">
-              <div className="flex flex-wrap gap-1.5 mb-4">
-                {isImportant(selected) && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Important</span>}
-                {selected.priority && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${priorityColor(selected.priority)}`}>{selected.priority} priority</span>}
-                {selected.announcementType && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeColor(selected.announcementType)}`}>{typeLabel(selected.announcementType)}</span>}
+            ) : error ? (
+              <div className="p-8 text-center">
+                <AlertCircle className="w-8 h-8 mx-auto mb-2 text-red-400" />
+                <p className="text-sm text-red-500">{error}</p>
               </div>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{selected.message ?? selected.content ?? ''}</p>
-
-              {selected.jobPosition && (
-                <div className="mt-6 border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3 text-sm">Job details</h3>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    {([
-                      ['Position',             selected.jobPosition],
-                      ['Department',           selected.jobDepartment],
-                      ['Location',             selected.jobLocation],
-                      ['Job type',             selected.jobType],
-                      ['Salary range',         selected.salaryRange],
-                      ['Application deadline', fmt(selected.applicationDeadline)],
-                      ['Positions available',  selected.positionsAvailable?.toString()],
-                    ] as [string, string | undefined][]).filter(([, v]) => v).map(([l, v]) => (
-                      <React.Fragment key={l}>
-                        <dt className="text-gray-400">{l}:</dt>
-                        <dd className="text-gray-900">{v}</dd>
-                      </React.Fragment>
-                    ))}
-                  </dl>
-                  {selected.qualifications && <div className="mt-3"><p className="text-xs text-gray-400 font-medium mb-1">Qualifications</p><p className="text-sm text-gray-700 whitespace-pre-wrap">{selected.qualifications}</p></div>}
-                  {selected.responsibilities && <div className="mt-3"><p className="text-xs text-gray-400 font-medium mb-1">Responsibilities</p><p className="text-sm text-gray-700 whitespace-pre-wrap">{selected.responsibilities}</p></div>}
-                </div>
-              )}
-
-              {selected.meetingDate && (
-                <div className="mt-6 border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3 text-sm">Meeting details</h3>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-gray-400">Date:</dt><dd>{fmt(selected.meetingDate)}</dd>
-                    {selected.meetingDuration != null && <><dt className="text-gray-400">Duration:</dt><dd>{selected.meetingDuration} minutes</dd></>}
-                    <dt className="text-gray-400">Location:</dt><dd>{selected.meetingLocation ?? 'Online'}</dd>
-                    {selected.meetingLink && (
-                      <><dt className="text-gray-400">Link:</dt><dd><a href={selected.meetingLink} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" onClick={e => e.stopPropagation()}>Join meeting</a></dd></>
-                    )}
-                  </dl>
-                </div>
-              )}
-
-              <div className="mt-6 pt-4 border-t text-xs text-gray-300">
-                Posted {fmt(selected.sentAt ?? selected.createdAt)}{selected.sentBy ? ` by ${selected.sentBy}` : ''}
+            ) : visible.length === 0 ? (
+              <div className="p-8 text-center">
+                <Megaphone className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                <p className="text-sm text-gray-400">No announcements found</p>
               </div>
-            </div>
+            ) : visible.map(ann => {
+              const isActive = selected?.announcementId === ann.announcementId;
+              const urgent   = isUrgent(ann.priority);
+              const kind     = getKind(ann);
+              const cfg      = KIND_CONFIG[kind];
+              return (
+                <button key={ann.announcementId ?? ann.title} type="button"
+                  onClick={() => setSelected(ann)}
+                  className={`w-full text-left px-4 py-3.5 transition-all group relative ${
+                    isActive ? "bg-blue-50" : "hover:bg-gray-50/80"
+                  }`}>
+                  {/* Active indicator */}
+                  {isActive && (
+                    <div className="absolute left-0 top-0 bottom-0 w-0.5 rounded-r"
+                      style={{ background: MID_BLUE }} />
+                  )}
+
+                  <div className="flex gap-3">
+                    <IconBadge kind={kind} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <p className={`text-sm truncate ${urgent || !ann.isRead ? "font-bold text-gray-900" : "font-semibold text-gray-700"}`}>
+                          {ann.sentBy || "RITCO HRMS"}
+                        </p>
+                        <span className="text-[11px] text-gray-400 shrink-0">
+                          <RelDate value={ann.sentAt || ann.createdAt} />
+                        </span>
+                      </div>
+                      <p className={`text-xs truncate mb-1 ${urgent ? "font-bold text-gray-800" : "font-medium text-gray-600"}`}>
+                        {buildInboxSubject(ann)}
+                      </p>
+                      <p className="text-[11px] text-gray-400 line-clamp-1 leading-relaxed">
+                        {buildInboxSnippet(ann)}
+                      </p>
+                      {/* Kind pill */}
+                      <div className="flex items-center gap-1.5 mt-1.5">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                          style={{ background: cfg.bg, color: cfg.color }}>
+                          {cfg.label}
+                        </span>
+                        {urgent && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-red-50 text-red-600">
+                            Urgent
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ChevronRight className={`w-3.5 h-3.5 shrink-0 self-center text-gray-300 transition-transform ${isActive ? "translate-x-0.5 text-blue-400" : "group-hover:translate-x-0.5"}`} />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
-      )}
 
-      {/* ── General announcement modal ────────────────────────────────────── */}
-      {modal === 'general' && (
-        <ComposeModal title="New announcement" onClose={() => setModal(null)}>
-          <Field label="Title *">
-            <input value={generalForm.title} onChange={e => setGeneralForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Important update for all staff" className={INPUT} />
-          </Field>
-          <Field label="Message *">
-            <textarea value={generalForm.message} onChange={e => setGeneralForm(f => ({ ...f, message: e.target.value }))} rows={4} placeholder="Write your announcement…" className={INPUT} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Priority">
-              <select value={generalForm.priority} onChange={e => setGeneralForm(f => ({ ...f, priority: e.target.value }))} className={INPUT}>
-                <option value="NORMAL">Normal</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="URGENT">Urgent</option>
-              </select>
-            </Field>
-            <Field label="Send to">
-              <select value={generalForm.targetType} onChange={e => setGeneralForm(f => ({ ...f, targetType: e.target.value as typeof f.targetType }))} className={INPUT}>
-                <option value="ALL">All employees</option>
-                <option value="BRANCH">By branch</option>
-                <option value="SPECIFIC">Specific employees</option>
-              </select>
-            </Field>
-          </div>
+        {/* ── Right: reading pane ─────────────────────────────────────────────── */}
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden">
+          {!selected ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-400 p-8">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                style={{ background: PALE_BLUE }}>
+                <Mail className="w-6 h-6" style={{ color: MID_BLUE }} />
+              </div>
+              <p className="text-sm font-medium">Select an announcement to read</p>
+              <p className="text-xs text-gray-400">Choose from the inbox on the left</p>
+            </div>
+          ) : (() => {
+            const kind = getKind(selected);
+            const cfg  = KIND_CONFIG[kind];
+            return (
+              <>
+                {/* Reading pane header */}
+                <div className="px-6 py-5 border-b border-gray-100">
+                  <div className="flex items-start gap-4">
+                    <IconBadge kind={kind} size="lg" />
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-lg font-black text-gray-900 leading-snug">
+                        {buildInboxSubject(selected)}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-gray-500">
+                        <span className="flex items-center gap-1">
+                          <Mail className="w-3 h-3" />
+                          {selected.sentBy || "RITCO HRMS"}
+                        </span>
+                        <span>·</span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {formatDetailDate(selected.sentAt || selected.createdAt)}
+                        </span>
+                      </div>
 
-          {generalForm.targetType === 'BRANCH' && (
-            <Field label="Branch">
-              <select value={generalForm.selectedBranch} onChange={e => setGeneralForm(f => ({ ...f, selectedBranch: e.target.value }))} className={INPUT}>
-                <option value="">Select branch…</option>
-                {['Nyabugogo (Main Hub)', 'Musanze', 'Huye', 'Rubavu', 'Rusizi (Kamembe)'].map(b => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-            </Field>
-          )}
+                      {/* Badges row */}
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <PriorityBadge priority={selected.priority} />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                          {(selected.announcementType || "GENERAL").replace(/_/g, " ")}
+                        </span>
+                        {kind === "meeting" && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                            style={{ background: LIGHT_BLUE, color: MID_BLUE }}>
+                            <Video className="w-3 h-3" />Meeting
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-          {generalForm.targetType === 'SPECIFIC' && (
-            <EmployeePicker
-              allEmployees={allEmployees}
-              selected={selectedEmps}
-              search={empSearch}
-              filtered={filteredEmps}
-              onSearch={setEmpSearch}
-              onAdd={addEmp}
-              onRemove={removeEmp}
-            />
-          )}
+                {/* Body */}
+                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
 
-          {generalForm.targetType === 'ALL' && (
-            <InfoBox>This will send an email to every employee saved in the system ({allEmployees.length} employees).</InfoBox>
-          )}
+                  {/* Meta block — styled like an email header strip */}
+                  <div className="rounded-xl border border-gray-100 overflow-hidden">
+                    <div className="px-4 py-2 flex items-center gap-2 border-b border-gray-100"
+                      style={{ background: PALE_BLUE }}>
+                      <Sparkles className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+                      <span className="text-xs font-bold uppercase tracking-wider" style={{ color: DARK_BLUE }}>
+                        Announcement details
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-0 text-xs divide-x divide-gray-50">
+                      {[
+                        ["Subject",  selected.title || buildInboxSubject(selected)],
+                        ["Priority", (selected.priority || "NORMAL").toUpperCase()],
+                        ["Type",     (selected.announcementType || "GENERAL").replace(/_/g, " ")],
+                        ["Date",     selected.sentAt ? new Date(selected.sentAt).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }) : "—"],
+                      ].map(([label, val]) => (
+                        <div key={label} className="px-4 py-2.5 border-b border-gray-50 last:border-0">
+                          <p className="text-gray-400 text-[10px] uppercase tracking-wide font-semibold mb-0.5">{label}</p>
+                          <p className="font-semibold text-gray-800 truncate">{val}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-          <ModalFooter onClose={() => setModal(null)} onSubmit={sendGeneral} submitting={submitting} submitLabel="Send announcement" />
-        </ComposeModal>
-      )}
+                  {/* Message body */}
+                  <div className="rounded-xl border border-gray-100 px-5 py-4">
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                      {selected.message || selected.content || "No message content."}
+                    </p>
+                  </div>
 
-      {/* ── Meeting modal ─────────────────────────────────────────────────── */}
-      {modal === 'meeting' && (
-        <ComposeModal title="Schedule a meeting" onClose={() => setModal(null)}>
-          <Field label="Meeting title *">
-            <input value={meetingForm.title} onChange={e => setMeetingForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Monthly branch managers sync" className={INPUT} />
-          </Field>
-          <Field label="Description / agenda">
-            <textarea value={meetingForm.message} onChange={e => setMeetingForm(f => ({ ...f, message: e.target.value }))} rows={3} placeholder="Meeting agenda and details…" className={INPUT} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Date & time *">
-              <input type="datetime-local" value={meetingForm.meetingDate} onChange={e => setMeetingForm(f => ({ ...f, meetingDate: e.target.value }))} className={INPUT} />
-            </Field>
-            <Field label="Duration (minutes)">
-              <input type="number" value={meetingForm.meetingDuration} onChange={e => setMeetingForm(f => ({ ...f, meetingDuration: e.target.value }))} placeholder="60" className={INPUT} />
-            </Field>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Location">
-              <input value={meetingForm.meetingLocation} onChange={e => setMeetingForm(f => ({ ...f, meetingLocation: e.target.value }))} placeholder="Room / address / Online" className={INPUT} />
-            </Field>
-            <Field label="Meeting link">
-              <input value={meetingForm.meetingLink} onChange={e => setMeetingForm(f => ({ ...f, meetingLink: e.target.value }))} placeholder="https://zoom.us/…" className={INPUT} />
-            </Field>
-          </div>
-          <Field label="Send invites to">
-            <select value={meetingForm.targetType} onChange={e => setMeetingForm(f => ({ ...f, targetType: e.target.value as typeof f.targetType }))} className={INPUT}>
-              <option value="ALL">All employees</option>
-              <option value="SPECIFIC">Specific employees</option>
-            </select>
-          </Field>
-          {meetingForm.targetType === 'SPECIFIC' && (
-            <EmployeePicker
-              allEmployees={allEmployees}
-              selected={selectedEmps}
-              search={empSearch}
-              filtered={filteredEmps}
-              onSearch={setEmpSearch}
-              onAdd={addEmp}
-              onRemove={removeEmp}
-            />
-          )}
-          <InfoBox>Each recipient will receive a meeting invitation email with the date, location, and join link.</InfoBox>
-          <ModalFooter onClose={() => setModal(null)} onSubmit={sendMeeting} submitting={submitting} submitLabel="Schedule & send invites" />
-        </ComposeModal>
-      )}
+                  {/* Meeting section */}
+                  {(selected.announcementType === "MEETING" || selected.meetingLink || selected.meetingDate) && (
+                    <div className="rounded-xl overflow-hidden border"
+                      style={{ borderColor: `${MID_BLUE}30` }}>
 
-      {/* ── Job posting modal ─────────────────────────────────────────────── */}
-      {modal === 'job' && (
-        <ComposeModal title="Post a job opening" onClose={() => setModal(null)}>
-          <Field label="Announcement title *">
-            <input value={jobForm.title} onChange={e => setJobForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. We're hiring — Senior Driver" className={INPUT} />
-          </Field>
-          <Field label="Job position *">
-            <input value={jobForm.jobPosition} onChange={e => setJobForm(f => ({ ...f, jobPosition: e.target.value }))} placeholder="e.g. Senior Driver" className={INPUT} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Department">
-              <input value={jobForm.jobDepartment} onChange={e => setJobForm(f => ({ ...f, jobDepartment: e.target.value }))} placeholder="e.g. Operations" className={INPUT} />
-            </Field>
-            <Field label="Branch / location">
-              <select value={jobForm.jobLocation} onChange={e => setJobForm(f => ({ ...f, jobLocation: e.target.value }))} className={INPUT}>
-                <option value="">Select…</option>
-                {['Nyabugogo (Main Hub)', 'Musanze', 'Huye', 'Rubavu', 'Rusizi (Kamembe)'].map(b => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <Field label="Job type">
-              <select value={jobForm.jobType} onChange={e => setJobForm(f => ({ ...f, jobType: e.target.value }))} className={INPUT}>
-                <option>Full-time</option>
-                <option>Part-time</option>
-                <option>Contract</option>
-                <option>Intern</option>
-              </select>
-            </Field>
-            <Field label="Positions">
-              <input type="number" value={jobForm.positionsAvailable} onChange={e => setJobForm(f => ({ ...f, positionsAvailable: e.target.value }))} className={INPUT} min="1" />
-            </Field>
-            <Field label="Deadline">
-              <input type="date" value={jobForm.applicationDeadline} onChange={e => setJobForm(f => ({ ...f, applicationDeadline: e.target.value }))} className={INPUT} />
-            </Field>
-          </div>
-          <Field label="Salary range">
-            <input value={jobForm.salaryRange} onChange={e => setJobForm(f => ({ ...f, salaryRange: e.target.value }))} placeholder="e.g. RWF 200,000 – 350,000" className={INPUT} />
-          </Field>
-          <Field label="Qualifications">
-            <textarea value={jobForm.qualifications} onChange={e => setJobForm(f => ({ ...f, qualifications: e.target.value }))} rows={3} placeholder="Required qualifications and experience…" className={INPUT} />
-          </Field>
-          <Field label="Responsibilities">
-            <textarea value={jobForm.responsibilities} onChange={e => setJobForm(f => ({ ...f, responsibilities: e.target.value }))} rows={3} placeholder="Key responsibilities…" className={INPUT} />
-          </Field>
-          <Field label="Additional notes">
-            <textarea value={jobForm.message} onChange={e => setJobForm(f => ({ ...f, message: e.target.value }))} rows={2} placeholder="Any extra information…" className={INPUT} />
-          </Field>
-          <InfoBox>This posting will be visible to all employees in the Job postings tab. No emails are sent automatically — use New announcement if you want to notify employees.</InfoBox>
-          <ModalFooter onClose={() => setModal(null)} onSubmit={postJob} submitting={submitting} submitLabel="Publish job posting" />
-        </ComposeModal>
-      )}
+                      {/* Meeting header */}
+                      <div className="px-5 py-3 flex items-center gap-2 border-b"
+                        style={{ background: PALE_BLUE, borderColor: `${MID_BLUE}20` }}>
+                        <Video className="w-4 h-4" style={{ color: MID_BLUE }} />
+                        <span className="font-bold text-sm" style={{ color: DARK_BLUE }}>Google Meet</span>
+                      </div>
+
+                      <div className="px-5 py-4 space-y-3 bg-white">
+                        {/* Meeting meta */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                          {selected.meetingDate && (
+                            <div className="flex items-center gap-2 text-gray-600">
+                              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                style={{ background: PALE_BLUE }}>
+                                <Calendar className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+                              </div>
+                              <span>{formatDetailDate(selected.meetingDate)}</span>
+                            </div>
+                          )}
+                          {selected.meetingDuration && (
+                            <div className="flex items-center gap-2 text-gray-600">
+                              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                style={{ background: PALE_BLUE }}>
+                                <Clock className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+                              </div>
+                              <span>{selected.meetingDuration} minutes</span>
+                            </div>
+                          )}
+                          {selected.meetingLocation && (
+                            <div className="flex items-center gap-2 text-gray-600">
+                              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                style={{ background: PALE_BLUE }}>
+                                <MapPin className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+                              </div>
+                              <span>{selected.meetingLocation}</span>
+                            </div>
+                          )}
+                          {selected.maxParticipants && (
+                            <div className="flex items-center gap-2 text-gray-600">
+                              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                style={{ background: PALE_BLUE }}>
+                                <Users className="w-3.5 h-3.5" style={{ color: MID_BLUE }} />
+                              </div>
+                              <span>Max {selected.maxParticipants} participants</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Action buttons */}
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {selected.meetingLink ? (
+                            <>
+                              <a href={selected.meetingLink} target="_blank" rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                                style={{ background: `linear-gradient(135deg, ${DARK_BLUE}, ${MID_BLUE})` }}>
+                                <Video className="w-4 h-4" />
+                                Join Google Meet
+                                <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                              </a>
+                              <button onClick={() => copyLink(selected.meetingLink!)}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition-colors">
+                                {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                                {copied ? "Copied!" : "Copy link"}
+                              </button>
+                            </>
+                          ) : (
+                            <p className="text-sm text-gray-400 italic">No meeting link attached. Contact HR for the join URL.</p>
+                          )}
+                          {canCreate && (
+                            <button onClick={() => navigate("/announcements/create?type=MEETING")}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border text-gray-600 hover:bg-gray-50 transition-colors"
+                              style={{ borderColor: `${MID_BLUE}40`, color: MID_BLUE, background: PALE_BLUE }}>
+                              <Plus className="w-3.5 h-3.5" />Schedule another
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      </div>
     </div>
   );
 };
-
-// ── Shared sub-components ─────────────────────────────────────────────────────
-
-const INPUT = 'w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white';
-
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="mb-3">
-    <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
-    {children}
-  </div>
-);
-
-const InfoBox: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs text-blue-700 mb-3">{children}</div>
-);
-
-const ComposeModal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({ title, onClose, children }) => (
-  <div
-    className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-    onClick={e => e.target === e.currentTarget && onClose()}
-    role="dialog" aria-modal="true"
-  >
-    <div className="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
-      <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex justify-between items-center">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
-      </div>
-      <div className="px-6 py-5">{children}</div>
-    </div>
-  </div>
-);
-
-const ModalFooter: React.FC<{
-  onClose: () => void;
-  onSubmit: () => void;
-  submitting: boolean;
-  submitLabel: string;
-}> = ({ onClose, onSubmit, submitting, submitLabel }) => (
-  <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100">
-    <button onClick={onClose} className="px-4 py-2 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50">Cancel</button>
-    <button onClick={onSubmit} disabled={submitting} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium">
-      {submitting ? 'Sending…' : submitLabel}
-    </button>
-  </div>
-);
-
-const EmployeePicker: React.FC<{
-  allEmployees: Employee[];
-  selected: Employee[];
-  search: string;
-  filtered: Employee[];
-  onSearch: (q: string) => void;
-  onAdd: (e: Employee) => void;
-  onRemove: (id: number) => void;
-}> = ({ selected, search, filtered, onSearch, onAdd, onRemove }) => (
-  <div className="mb-3">
-    <label className="block text-xs font-medium text-gray-500 mb-1">Search employees</label>
-    <input
-      value={search}
-      onChange={e => onSearch(e.target.value)}
-      placeholder="Search by name or email…"
-      className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white mb-2`}
-    />
-    {search && filtered.length > 0 && (
-      <div className="border border-gray-100 rounded-lg overflow-hidden mb-2 divide-y divide-gray-50">
-        {filtered.map(emp => (
-          <div key={emp.employeeId} className="flex items-center justify-between px-3 py-2 hover:bg-gray-50">
-            <div>
-              <p className="text-sm font-medium">{emp.firstName} {emp.lastName}</p>
-              <p className="text-xs text-gray-400">{emp.email}</p>
-            </div>
-            <button onClick={() => onAdd(emp)} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Add</button>
-          </div>
-        ))}
-      </div>
-    )}
-    {selected.length > 0 && (
-      <div className="flex flex-wrap gap-1.5">
-        {selected.map(emp => (
-          <span key={emp.employeeId} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium">
-            {emp.firstName} {emp.lastName}
-            <button onClick={() => onRemove(emp.employeeId)} className="text-blue-400 hover:text-blue-600 ml-0.5">&times;</button>
-          </span>
-        ))}
-      </div>
-    )}
-    {selected.length === 0 && <p className="text-xs text-gray-300">No recipients selected yet.</p>}
-  </div>
-);
 
 export default Announcements;

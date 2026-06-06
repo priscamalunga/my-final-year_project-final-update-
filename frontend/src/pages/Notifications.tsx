@@ -37,7 +37,7 @@ interface Reply {
 
 const typeBadge = (type?: string) => {
   switch (type) {
-    case "MEETING":     return <Badge className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">Meeting</Badge>;
+    case "MEETING":     return <Badge className="text-xs bg-primary/15 text-primary dark:bg-primary/30 dark:text-primary/70">Meeting</Badge>;
     case "JOB_POSTING": return <Badge className="text-xs bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">Job</Badge>;
     case "MESSAGE":     return <Badge className="text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">Message</Badge>;
     default:            return <Badge variant="secondary" className="text-xs">General</Badge>;
@@ -357,9 +357,9 @@ const CreateAnnouncementDialog: React.FC<{
                 </div>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {specificEmps.map(e => (
-                    <span key={e} className="inline-flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full px-3 py-1 text-xs">
+                    <span key={e} className="inline-flex items-center gap-1 bg-primary/10 dark:bg-primary/30 text-primary dark:text-primary/70 rounded-full px-3 py-1 text-xs">
                       {e}
-                      <button onClick={() => setSpecificEmps(s => s.filter(x => x !== e))} className="ml-1 text-blue-500 hover:text-blue-800">×</button>
+                      <button onClick={() => setSpecificEmps(s => s.filter(x => x !== e))} className="ml-1 text-primary hover:text-primary/90">×</button>
                     </span>
                   ))}
                 </div>
@@ -655,13 +655,13 @@ const Notifications = () => {
               filtered.map(ann => (
                 <Card
                   key={ann.announcementId}
-                  className={`border-border/50 cursor-pointer hover:bg-muted/20 transition-colors ${!ann.isRead ? "border-l-2 border-l-blue-400" : ""}`}
+                  className={`border-border/50 cursor-pointer hover:bg-muted/20 transition-colors ${!ann.isRead ? "border-l-2 border-l-primary/50" : ""}`}
                   onClick={() => { setSelectedAnn(ann); setReplyDialogOpen(true); }}
                 >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className={`w-2 h-2 rounded-full mt-2 shrink-0 ${!ann.isRead ? "bg-blue-500" : "bg-border"}`} />
+                        <div className={`w-2 h-2 rounded-full mt-2 shrink-0 ${!ann.isRead ? "bg-primary" : "bg-border"}`} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-sm">{ann.title}</p>

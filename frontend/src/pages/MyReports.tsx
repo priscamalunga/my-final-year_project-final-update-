@@ -19,13 +19,14 @@ import {
   Download, FileText, Clock, Calendar,
   CheckCircle, XCircle, Camera, MapPin,
   BarChart3, TrendingUp, Eye, ListChecks,
-  AlertCircle, User,
+  AlertCircle, User, RefreshCw, CalendarCheck,
 } from "lucide-react";
 import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import attendanceService, { AttendanceRecord } from "@/services/attendanceService";
 
@@ -58,7 +59,7 @@ const calcDuration = (start?: string, end?: string): string => {
 const STATUS_STYLE: Record<string, string> = {
   Present: "bg-emerald-100 text-emerald-700",
   Late: "bg-amber-100 text-amber-700",
-  "Early Leave": "bg-blue-100 text-blue-700",
+  "Early Leave": "bg-primary/15 text-primary",
   Absent: "bg-red-100 text-red-700",
 };
 
@@ -96,9 +97,9 @@ const ReportModal = ({
 
         <div className="space-y-4 mt-4">
           {/* Attendance Summary */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
+          <div className="bg-gradient-to-r from-primary/10 to-indigo-50 rounded-lg p-4 border border-primary/20">
             <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-600" />
+              <Clock className="w-4 h-4 text-primary" />
               Attendance Summary
             </h4>
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -207,6 +208,7 @@ const ReportModal = ({
 // ─── Main Component ────────────────────────────────────────────────────────────
 const MyReports = () => {
   const { user } = useAuth();
+  const empId = Number(user?.employeeId ?? user?.id ?? 0);
 
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,64 +216,70 @@ const MyReports = () => {
   const [selectedReport, setSelectedReport] = useState<ReportData | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
-  // ─── Get report for a specific date ──────────────────────────────────────────
-  const getReportForDate = useCallback((employeeId: number, date: string): DailyReport | null => {
-    const reportKey = `daily_report_${employeeId}_${date}`;
-    try {
-      const report = localStorage.getItem(reportKey);
-      return report ? JSON.parse(report) : null;
-    } catch {
+  const getReportForDate = useCallback(
+    (date: string, recordEmployeeId?: number): DailyReport | null => {
+      const ids = [empId, recordEmployeeId].filter((id): id is number => !!id);
+      const uniqueIds = [...new Set(ids)];
+      for (const id of uniqueIds) {
+        try {
+          const raw = localStorage.getItem(`daily_report_${id}_${date}`);
+          if (raw) return JSON.parse(raw) as DailyReport;
+        } catch {
+          /* try next id */
+        }
+      }
       return null;
-    }
-  }, []);
+    },
+    [empId],
+  );
 
-  // ─── View report handler ─────────────────────────────────────────────────────
   const handleViewReport = (record: AttendanceRecord) => {
-    const report = getReportForDate(record.employeeId, record.date);
+    const report = getReportForDate(record.date, Number(record.employeeId));
     if (report) {
       setSelectedReport({
         date: record.date,
-        report: report,
-        attendance: record
+        report,
+        attendance: record,
       });
       setIsReportModalOpen(true);
     }
   };
 
-  // ─── Fetch all records for the logged-in employee ────────────────────────────
   const loadRecords = useCallback(async () => {
-    if (!user?.id) return;
-    
-    // Get the correct employee ID (use employeeId if available)
-    const employeeId = user.employeeId || user.id;
-    
+    if (!empId) {
+      setLoading(false);
+      setError("Employee profile not linked. Please contact HR.");
+      return;
+    }
+
     try {
       setLoading(true);
-      const data = await attendanceService.getByEmployeeId(employeeId);
-      // Sort newest first
+      setError(null);
+      const data = await attendanceService.getByEmployeeId(empId);
       setRecords([...data].sort((a, b) => b.date.localeCompare(a.date)));
-    } catch (err: any) {
-      setError(err?.message ?? "Failed to load attendance records");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load attendance records");
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [empId]);
 
   useEffect(() => {
     loadRecords();
   }, [loadRecords]);
 
   // ─── Get reports count ───────────────────────────────────────────────────────
-  const reportsCount = records.filter(r => 
-    getReportForDate(r.employeeId, r.date) !== null
+  const reportsCount = records.filter(
+    r => getReportForDate(r.date, Number(r.employeeId)) !== null,
   ).length;
 
-  // ─── Stats ───────────────────────────────────────────────────────────────────
   const total = records.length;
   const present = records.filter(r => r.status === "Present").length;
   const late = records.filter(r => r.status === "Late").length;
   const absent = records.filter(r => r.status === "Absent").length;
-  const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+  const rate =
+    total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+  const reportRate = total > 0 ? Math.round((reportsCount / total) * 100) : 0;
 
   // ─── Chart data – last 8 weeks attendance rate ───────────────────────────────
   const chartData = (() => {
@@ -315,7 +323,7 @@ const MyReports = () => {
   const exportCSV = () => {
     const header = "Date,Check-In,Check-Out,Duration,Status,Face Verified,GPS Verified,Report Submitted,Summary,Tasks,Challenges";
     const rows = records.map(r => {
-      const report = getReportForDate(r.employeeId, r.date);
+      const report = getReportForDate(r.date, Number(r.employeeId));
       return [
         r.date,
         fmt(r.timeArrival),
@@ -351,23 +359,33 @@ const MyReports = () => {
     );
   }
 
-  return (
-    <div className="space-y-6 p-6 animate-fade-in">
+  const todayLabel = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 
-      {/* Header */}
-      <div className="flex items-center justify-between">
+  return (
+    <div className="h-[calc(100vh-3.5rem)] overflow-y-auto flex flex-col gap-3 p-4 animate-fade-in">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-primary" />
+          <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-primary" />
             My Reports
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Your complete attendance history and daily reports
+          <p className="text-muted-foreground text-xs mt-0.5">
+            Attendance & daily reports · {todayLabel}
           </p>
         </div>
-        <Button variant="outline" onClick={exportCSV}>
-          <Download className="w-4 h-4 mr-2" /> Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={loadRecords} className="gap-1.5">
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportCSV} disabled={records.length === 0}>
+            <Download className="w-4 h-4 mr-1.5" /> Export CSV
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -376,36 +394,36 @@ const MyReports = () => {
         </div>
       )}
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
         {[
-          { label: "Total Days", value: total, color: "text-gray-700", bg: "bg-gray-50" },
-          { label: "Present", value: present, color: "text-emerald-700", bg: "bg-emerald-50" },
-          { label: "Late", value: late, color: "text-amber-700", bg: "bg-amber-50" },
-          { label: "Reports", value: reportsCount, color: "text-indigo-700", bg: "bg-indigo-50" },
-          { label: "Attendance Rate", value: `${rate}%`, color: "text-blue-700", bg: "bg-blue-50" },
-        ].map(s => (
-          <Card key={s.label} className={`border-0 ${s.bg}`}>
-            <CardContent className="pt-5 pb-4">
-              <p className="text-xs text-muted-foreground font-medium">{s.label}</p>
-              <p className={`text-3xl font-bold ${s.color}`}>{s.value}</p>
-            </CardContent>
-          </Card>
+          { label: "Total Days", value: String(total), change: `${present + late} present/late`, color: "hsl(var(--primary))", icon: <Calendar className="w-4 h-4" /> },
+          { label: "Daily Reports", value: String(reportsCount), change: `${reportRate}% submitted`, color: "#4c6ef5", icon: <FileText className="w-4 h-4" /> },
+          { label: "Attendance Rate", value: `${rate}%`, change: `${present} on time · ${late} late`, color: "#0ca678", icon: <CalendarCheck className="w-4 h-4" /> },
+          { label: "Absent Days", value: String(absent), change: total > 0 ? `of ${total} records` : "No data", color: "#e03131", icon: <AlertCircle className="w-4 h-4" /> },
+        ].map(card => (
+          <div key={card.label} className="bg-card rounded-xl p-3 border border-border">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-2" style={{ background: card.color + "18" }}>
+              <span style={{ color: card.color }}>{card.icon}</span>
+            </div>
+            <p className="text-xl font-bold text-foreground">{card.value}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mt-0.5">{card.label}</p>
+            <p className="text-[10px] text-muted-foreground">{card.change}</p>
+          </div>
         ))}
       </div>
 
       {/* Charts */}
       {chartData.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="border-border/50">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <Card className="border-border">
+            <CardHeader className="py-3 px-4 pb-1">
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-primary" />
                 Weekly Attendance Rate (%)
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={220}>
+            <CardContent className="px-4 pb-3">
+              <ResponsiveContainer width="100%" height={140}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="week" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
@@ -414,21 +432,21 @@ const MyReports = () => {
                     formatter={(v) => [`${v}%`, "Rate"]}
                     contentStyle={{ borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
                   />
-                  <Line type="monotone" dataKey="rate" stroke="hsl(152,69%,31%)" strokeWidth={2} dot={{ fill: "hsl(152,69%,31%)" }} />
+                  <Line type="monotone" dataKey="rate" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ fill: "hsl(var(--primary))" }} />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <Card className="border-border/50">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
+          <Card className="border-border">
+            <CardHeader className="py-3 px-4 pb-1">
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <Clock className="w-4 h-4 text-primary" />
                 Monthly Hours Worked
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={220}>
+            <CardContent className="px-4 pb-3">
+              <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={monthlyData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
@@ -437,7 +455,7 @@ const MyReports = () => {
                     formatter={(v) => [`${v}h`, "Hours"]}
                     contentStyle={{ borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
                   />
-                  <Bar dataKey="hours" fill="hsl(152,69%,31%)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="hours" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -446,9 +464,9 @@ const MyReports = () => {
       )}
 
       {/* Attendance Table with Reports */}
-      <Card className="border-border/50">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
+      <Card className="border-border flex-1 min-h-0 flex flex-col">
+        <CardHeader className="py-3 px-4 pb-2 shrink-0">
+          <CardTitle className="text-sm font-bold flex items-center gap-2">
             <Calendar className="w-4 h-4 text-primary" />
             Attendance Records & Daily Reports
             <Badge variant="secondary" className="ml-2">{total} entries</Badge>
@@ -476,7 +494,7 @@ const MyReports = () => {
               <TableBody>
                 {records.length > 0 ? (
                   records.map((record, i) => {
-                    const report = getReportForDate(record.employeeId, record.date);
+                    const report = getReportForDate(record.date, Number(record.employeeId));
                     const hasReport = !!report;
 
                     return (
@@ -577,7 +595,10 @@ const MyReports = () => {
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-14 text-muted-foreground">
                       <Calendar className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                      No attendance records found
+                      <p>No attendance records found</p>
+                      <Button asChild variant="link" className="mt-2">
+                        <Link to="/my-attendance">Go to My Attendance to check in</Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 )}

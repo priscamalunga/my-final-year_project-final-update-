@@ -1,17 +1,348 @@
+// import React, { useState, useEffect } from "react";
+// import { Link, useNavigate } from "react-router-dom";
+// import { Eye, EyeOff, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+// import { useToast } from "@/hooks/use-toast";
+// import AuthLayout from "@/components/auth/AuthLayout";
+// import {
+//   AuthInput,
+//   AuthSelect,
+//   AuthPrimaryButton,
+//   AuthNotice,
+// } from "@/components/auth/AuthFields";
+
+// const API_BASE_URL = "http://localhost:8080/api";
+
+// const Register = () => {
+//   const [name, setName] = useState("");
+//   const [email, setEmail] = useState("");
+//   const [password, setPassword] = useState("");
+//   const [confirmPassword, setConfirmPassword] = useState("");
+//   const [role, setRole] = useState<"admin" | "employee">("employee");
+//   const [department, setDepartment] = useState("");
+//   const [showPassword, setShowPassword] = useState(false);
+//   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+//   const [loading, setLoading] = useState(false);
+//   const [registered, setRegistered] = useState(false);
+//   const [checkingEmail, setCheckingEmail] = useState(false);
+//   const [emailValid, setEmailValid] = useState<boolean | null>(null);
+//   const [employeeDetails, setEmployeeDetails] = useState<{
+//     firstName?: string;
+//     lastName?: string;
+//     department?: string;
+//     position?: string;
+//     phoneNumber1?: string;
+//   } | null>(null);
+//   const [emailAlreadyRegistered, setEmailAlreadyRegistered] = useState(false);
+//   const [userHasPassword, setUserHasPassword] = useState(false);
+
+//   const navigate = useNavigate();
+//   const { toast } = useToast();
+
+//   const checkEmailExists = async (emailToCheck: string) => {
+//     if (!emailToCheck?.includes("@")) {
+//       setEmailValid(null);
+//       setEmployeeDetails(null);
+//       setEmailAlreadyRegistered(false);
+//       setUserHasPassword(false);
+//       return;
+//     }
+//     setCheckingEmail(true);
+//     setEmailAlreadyRegistered(false);
+//     setUserHasPassword(false);
+//     try {
+//       const empRes = await fetch(
+//         `${API_BASE_URL}/employees/check-exists?email=${encodeURIComponent(emailToCheck)}`,
+//       );
+//       const empResult = await empRes.json();
+//       if (!empResult.success || !empResult.exists) {
+//         setEmailValid(false);
+//         setEmployeeDetails(null);
+//         return;
+//       }
+//       const userRes = await fetch(
+//         `${API_BASE_URL}/auth/check-user-has-password?email=${encodeURIComponent(emailToCheck)}`,
+//       );
+//       const userResult = await userRes.json();
+//       if (userResult.exists && userResult.hasPassword) {
+//         setEmailValid(false);
+//         setEmailAlreadyRegistered(true);
+//         setUserHasPassword(true);
+//         setEmployeeDetails(null);
+//       } else {
+//         setEmailValid(true);
+//         setEmployeeDetails(empResult.employee);
+//         if (empResult.employee && !name) {
+//           const fullName = `${empResult.employee.firstName || ""} ${empResult.employee.lastName || ""}`.trim();
+//           if (fullName) setName(fullName);
+//         }
+//         if (empResult.employee?.department && !department) {
+//           setDepartment(empResult.employee.department);
+//         }
+//       }
+//     } catch {
+//       setEmailValid(false);
+//       toast({ title: "Connection error", description: "Could not verify email.", variant: "destructive" });
+//     } finally {
+//       setCheckingEmail(false);
+//     }
+//   };
+
+//   useEffect(() => {
+//     const t = setTimeout(() => {
+//       if (role === "employee" && email) checkEmailExists(email);
+//       else {
+//         setEmailValid(null);
+//         setEmployeeDetails(null);
+//         setEmailAlreadyRegistered(false);
+//         setUserHasPassword(false);
+//       }
+//     }, 500);
+//     return () => clearTimeout(t);
+//   }, [email, role]);
+
+//   const handleSubmit = async (e: React.FormEvent) => {
+//     e.preventDefault();
+//     if (!name.trim()) {
+//       toast({ title: "Name required", variant: "destructive" });
+//       return;
+//     }
+//     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+//       toast({ title: "Invalid email", variant: "destructive" });
+//       return;
+//     }
+//     if (role === "employee" && !emailValid) {
+//       toast({ title: "Employee not found", description: "Contact HR first.", variant: "destructive" });
+//       return;
+//     }
+//     if (emailAlreadyRegistered && userHasPassword) {
+//       toast({ title: "Account exists", description: "Please login instead.", variant: "destructive" });
+//       return;
+//     }
+//     if (password !== confirmPassword || password.length < 6) {
+//       toast({ title: "Check password", description: "Min 6 characters and must match.", variant: "destructive" });
+//       return;
+//     }
+//     setLoading(true);
+//     try {
+//       const res = await fetch(`${API_BASE_URL}/auth/register`, {
+//         method: "POST",
+//         headers: { "Content-Type": "application/json" },
+//         body: JSON.stringify({
+//           username: name.toLowerCase().replace(/\s/g, "."),
+//           email,
+//           password,
+//           role: role === "admin" ? "HR" : "EMPLOYEE",
+//           name,
+//           department: department || employeeDetails?.department || "",
+//           position: employeeDetails?.position || "",
+//           phoneNumber: employeeDetails?.phoneNumber1 || "",
+//         }),
+//       });
+//       const result = await res.json();
+//       if (result.success) {
+//         setRegistered(true);
+//         toast({ title: "Account created!" });
+//         setTimeout(() => navigate("/login"), 3000);
+//       } else {
+//         toast({ title: "Registration failed", description: result.message, variant: "destructive" });
+//       }
+//     } catch (error: unknown) {
+//       toast({
+//         title: "Registration failed",
+//         description: error instanceof Error ? error.message : "Try again.",
+//         variant: "destructive",
+//       });
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   const isSubmitDisabled =
+//     loading || (role === "employee" && emailValid !== true && email !== "") || (emailAlreadyRegistered && userHasPassword);
+
+//   if (registered) {
+//     return (
+//       <AuthLayout formTitle="success" formSubtitle="Your account is ready">
+//         <div className="flex flex-col items-center text-center">
+//           <CheckCircle className="mb-4 h-12 w-12 text-emerald-400" />
+//           <AuthNotice variant="success">
+//             Account created for <strong className="text-white">{email}</strong>
+//           </AuthNotice>
+//           <button
+//             type="button"
+//             onClick={() => navigate("/login")}
+//             className="mt-6 w-full rounded-xl bg-white py-3 text-sm font-bold text-[#0c1a3a]"
+//           >
+//             Go to login
+//           </button>
+//         </div>
+//       </AuthLayout>
+//     );
+//   }
+
+//   return (
+//     <AuthLayout
+//       wide
+//       formTitle="sign up"
+//       formSubtitle="Employees must be added by HR first"
+//     >
+//       <form onSubmit={handleSubmit} className="space-y-3">
+//         <div className="relative">
+//           <AuthInput
+//             label="E-mail"
+//             type="email"
+//             placeholder="E-mail address"
+//             value={email}
+//             onChange={e => {
+//               setEmail(e.target.value);
+//               setEmailValid(null);
+//               setEmployeeDetails(null);
+//               setEmailAlreadyRegistered(false);
+//               setUserHasPassword(false);
+//             }}
+//             required
+//             disabled={loading}
+//           />
+//           <span className="absolute right-3 top-[2.15rem] text-white/40">
+//             {checkingEmail ? (
+//               <Loader2 className="h-4 w-4 animate-spin" />
+//             ) : emailValid && role === "employee" ? (
+//               <CheckCircle className="h-4 w-4 text-emerald-400" />
+//             ) : emailValid === false && role === "employee" && email ? (
+//               <AlertCircle className="h-4 w-4 text-red-400" />
+//             ) : null}
+//           </span>
+//         </div>
+
+//         {role === "employee" && emailValid === false && email && !checkingEmail && (
+//           <AuthNotice variant="error">Email not in HR employee list. Contact HR first.</AuthNotice>
+//         )}
+//         {emailAlreadyRegistered && userHasPassword && (
+//           <AuthNotice variant="error">
+//             Already registered. <Link to="/login" className="underline text-white">Login</Link> instead.
+//           </AuthNotice>
+//         )}
+//         {emailValid && employeeDetails && (
+//           <AuthNotice variant="success">
+//             Employee: {employeeDetails.firstName} {employeeDetails.lastName}
+//             {employeeDetails.department ? ` · ${employeeDetails.department}` : ""}
+//           </AuthNotice>
+//         )}
+
+//         <AuthInput
+//           label="Full name"
+//           placeholder="Your name"
+//           value={name}
+//           onChange={e => setName(e.target.value)}
+//           required
+//           disabled={loading}
+//         />
+
+//         <div className="relative">
+//           <AuthInput
+//             label="Password"
+//             type={showPassword ? "text" : "password"}
+//             placeholder="Min 6 characters"
+//             value={password}
+//             onChange={e => setPassword(e.target.value)}
+//             required
+//             minLength={6}
+//             disabled={loading}
+//             className="pr-12"
+//           />
+//           <button
+//             type="button"
+//             onClick={() => setShowPassword(!showPassword)}
+//             className="absolute right-3 top-[2.15rem] text-white/45"
+//           >
+//             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+//           </button>
+//         </div>
+
+//         <div className="relative">
+//           <AuthInput
+//             label="Confirm password"
+//             type={showConfirmPassword ? "text" : "password"}
+//             value={confirmPassword}
+//             onChange={e => setConfirmPassword(e.target.value)}
+//             required
+//             disabled={loading}
+//             className="pr-12"
+//           />
+//           <button
+//             type="button"
+//             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+//             className="absolute right-3 top-[2.15rem] text-white/45"
+//           >
+//             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+//           </button>
+//         </div>
+
+//         <AuthSelect
+//           label="Role"
+//           value={role}
+//           onChange={e => {
+//             const v = e.target.value as "admin" | "employee";
+//             setRole(v);
+//             if (v === "admin") {
+//               setEmailValid(null);
+//               setEmployeeDetails(null);
+//             } else if (email) checkEmailExists(email);
+//           }}
+//           disabled={loading}
+//         >
+//           <option value="employee" className="bg-[#0c1a3a]">
+//             Employee
+//           </option>
+//           <option value="admin" className="bg-[#0c1a3a]">
+//             Admin (HR)
+//           </option>
+//         </AuthSelect>
+
+//         {role === "employee" && (
+//           <AuthInput
+//             label="Department (optional)"
+//             value={department}
+//             onChange={e => setDepartment(e.target.value)}
+//             disabled={loading}
+//           />
+//         )}
+
+//         <AuthPrimaryButton loading={loading} disabled={isSubmitDisabled}>
+//           {emailAlreadyRegistered && !userHasPassword ? "Set password" : "Create account"}
+//         </AuthPrimaryButton>
+
+//         <AuthNotice>
+//           Employees must exist in HR records. Admins can register without prior verification.
+//         </AuthNotice>
+//         <p className="pt-2 text-center text-sm text-white/50">
+//           Already registered?{" "}
+//           <Link to="/login" className="font-semibold text-blue-300 hover:text-blue-200">
+//             Sign in
+//           </Link>
+//         </p>
+//       </form>
+//     </AuthLayout>
+//   );
+// };
+
+// export default Register;
 
 
 
-// src/pages/Register.tsx
 import React, { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate, Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Eye, EyeOff, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import AuthLayout from "@/components/auth/AuthLayout";
+import {
+  AuthInput,
+  AuthSelect,
+  AuthPrimaryButton,
+  AuthNotice,
+} from "@/components/auth/AuthFields";
+
+const API_BASE_URL = "http://localhost:8080/api";
 
 const Register = () => {
   const [name, setName] = useState("");
@@ -26,451 +357,313 @@ const Register = () => {
   const [registered, setRegistered] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [emailValid, setEmailValid] = useState<boolean | null>(null);
-  const [employeeDetails, setEmployeeDetails] = useState<any>(null);
+  const [employeeDetails, setEmployeeDetails] = useState<{
+    firstName?: string;
+    lastName?: string;
+    department?: string;
+    position?: string;
+    phoneNumber1?: string;
+  } | null>(null);
   const [emailAlreadyRegistered, setEmailAlreadyRegistered] = useState(false);
-  const { register, isEmployeeRegistered, getEmployeeByEmail } = useAuth();
+  const [userHasPassword, setUserHasPassword] = useState(false);
+
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Check if email exists in employee records and if it's already registered
   const checkEmailExists = async (emailToCheck: string) => {
-    if (!emailToCheck || !emailToCheck.includes('@')) {
+    if (!emailToCheck?.includes("@")) {
       setEmailValid(null);
       setEmployeeDetails(null);
       setEmailAlreadyRegistered(false);
+      setUserHasPassword(false);
       return;
     }
-    
     setCheckingEmail(true);
     setEmailAlreadyRegistered(false);
-    
+    setUserHasPassword(false);
     try {
-      // First check if employee exists
-      const exists = await isEmployeeRegistered(emailToCheck);
-      setEmailValid(exists);
-      
-      if (exists && getEmployeeByEmail) {
-        const employee = await getEmployeeByEmail(emailToCheck);
-        setEmployeeDetails(employee);
-        
-        // Auto-fill name if employee record has name and name field is empty
-        if (employee && !name) {
-          const fullName = `${employee.firstName || ''} ${employee.lastName || ''}`.trim();
-          if (fullName) {
-            setName(fullName);
-          }
-        }
-        
-        // Auto-fill department if available
-        if (employee?.department && !department) {
-          setDepartment(employee.department);
-        }
-        
-        // Set role based on employee record
-        if (employee?.role === 'admin' || employee?.role === 'HR') {
-          setRole('admin');
-        }
-      } else {
+      const empRes = await fetch(
+        `${API_BASE_URL}/employees/check-exists?email=${encodeURIComponent(emailToCheck)}`,
+      );
+      const empResult = await empRes.json();
+      if (!empResult.success || !empResult.exists) {
+        setEmailValid(false);
         setEmployeeDetails(null);
+        return;
       }
-    } catch (error) {
-      console.error('Error checking email:', error);
+      const userRes = await fetch(
+        `${API_BASE_URL}/auth/check-user-has-password?email=${encodeURIComponent(emailToCheck)}`,
+      );
+      const userResult = await userRes.json();
+      if (userResult.exists && userResult.hasPassword) {
+        setEmailValid(false);
+        setEmailAlreadyRegistered(true);
+        setUserHasPassword(true);
+        setEmployeeDetails(null);
+      } else {
+        setEmailValid(true);
+        setEmployeeDetails(empResult.employee);
+        if (empResult.employee && !name) {
+          const fullName = `${empResult.employee.firstName || ""} ${empResult.employee.lastName || ""}`.trim();
+          if (fullName) setName(fullName);
+        }
+        if (empResult.employee?.department && !department) {
+          setDepartment(empResult.employee.department);
+        }
+      }
+    } catch {
       setEmailValid(false);
-      setEmployeeDetails(null);
+      toast({ title: "Connection error", description: "Could not verify email.", variant: "destructive" });
     } finally {
       setCheckingEmail(false);
     }
   };
 
-  // Debounce email checking
   useEffect(() => {
-    const debounce = setTimeout(() => {
-      if (role === 'employee' && email) {
-        checkEmailExists(email);
-      } else {
+    const t = setTimeout(() => {
+      if (role === "employee" && email) checkEmailExists(email);
+      else {
         setEmailValid(null);
         setEmployeeDetails(null);
         setEmailAlreadyRegistered(false);
+        setUserHasPassword(false);
       }
     }, 500);
-    
-    return () => clearTimeout(debounce);
+    return () => clearTimeout(t);
   }, [email, role]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validation
-    if (!name.trim()) {
-      toast({ 
-        title: "Name required", 
-        description: "Please enter your full name.", 
-        variant: "destructive" 
-      });
+    if (!name.trim()) { toast({ title: "Name required", variant: "destructive" }); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast({ title: "Invalid email", variant: "destructive" }); return; }
+    if (role === "employee" && !emailValid) {
+      toast({ title: "Employee not found", description: "Contact HR first.", variant: "destructive" });
       return;
     }
-    
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      toast({ 
-        title: "Invalid email", 
-        description: "Please enter a valid email address.", 
-        variant: "destructive" 
-      });
+    if (emailAlreadyRegistered && userHasPassword) {
+      toast({ title: "Account exists", description: "Please login instead.", variant: "destructive" });
       return;
     }
-    
-    // For employee role, verify they exist in employee records
-    if (role === 'employee' && !emailValid) {
-      toast({ 
-        title: "Employee not found", 
-        description: "Your email is not registered in our employee database. Please contact HR to add you first.", 
-        variant: "destructive" 
-      });
+    if (password !== confirmPassword || password.length < 6) {
+      toast({ title: "Check password", description: "Min 6 characters and must match.", variant: "destructive" });
       return;
     }
-    
-    if (password !== confirmPassword) {
-      toast({ 
-        title: "Passwords don't match", 
-        description: "Please make sure your passwords match.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-    
-    if (password.length < 6) {
-      toast({ 
-        title: "Password too short", 
-        description: "Password must be at least 6 characters long.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-    
     setLoading(true);
-    
     try {
-      const result = await register({ 
-        name, 
-        email, 
-        password, 
-        role,
-        department: department || undefined,
-        employeeDetails: employeeDetails || undefined
+      const res = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: name.toLowerCase().replace(/\s/g, "."),
+          email,
+          password,
+          role: role === "admin" ? "HR" : "EMPLOYEE",
+          name,
+          department: department || employeeDetails?.department || "",
+          position: employeeDetails?.position || "",
+          phoneNumber: employeeDetails?.phoneNumber1 || "",
+        }),
       });
-      
+      const result = await res.json();
       if (result.success) {
         setRegistered(true);
-        toast({ 
-          title: "Account created successfully!", 
-          description: result.message || "Please sign in to continue.",
-          variant: "default"
-        });
-        
-        // Redirect after 3 seconds
-        setTimeout(() => {
-          navigate("/login");
-        }, 3000);
+        toast({ title: "Account created!" });
+        setTimeout(() => navigate("/login"), 3000);
       } else {
-        // Check if the error is about email already registered
-        if (result.message.toLowerCase().includes('already registered') || 
-            result.message.toLowerCase().includes('already exists')) {
-          setEmailAlreadyRegistered(true);
-          toast({ 
-            title: "Account Already Exists", 
-            description: "This email is already registered. Please login instead.",
-            variant: "destructive",
-            action: (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => navigate("/login")}
-              >
-                Go to Login
-              </Button>
-            )
-          });
-        } else {
-          toast({ 
-            title: "Registration failed", 
-            description: result.message || "Please try again with different credentials.", 
-            variant: "destructive" 
-          });
-        }
+        toast({ title: "Registration failed", description: result.message, variant: "destructive" });
       }
-    } catch (error: any) {
-      console.error("Registration error:", error);
-      toast({ 
-        title: "Registration failed", 
-        description: error.message || "An unexpected error occurred. Please try again.", 
-        variant: "destructive" 
+    } catch (error: unknown) {
+      toast({
+        title: "Registration failed",
+        description: error instanceof Error ? error.message : "Try again.",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
   };
 
+  const isSubmitDisabled =
+    loading ||
+    (role === "employee" && emailValid !== true && email !== "") ||
+    (emailAlreadyRegistered && userHasPassword);
+
   if (registered) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md animate-fade-in">
-          <Card className="border-border/50 shadow-lg">
-            <CardContent className="pt-6">
-              <div className="text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 dark:bg-green-900 mb-4">
-                  <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
-                </div>
-                <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-                  Registration Successful!
-                </h2>
-                <p className="text-muted-foreground mb-4">
-                  Your account has been created successfully.
-                </p>
-                <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg mb-6">
-                  <p className="text-sm text-blue-800 dark:text-blue-400">
-                    📧 Your account has been created with email: <strong>{email}</strong>
-                  </p>
-                  <p className="text-xs text-blue-700 dark:text-blue-500 mt-2">
-                    You can now log in with your credentials. An OTP will be sent to verify your email.
-                  </p>
-                </div>
-                <Button onClick={() => navigate("/login")} className="w-full">
-                  Go to Login
-                </Button>
-                <p className="text-xs text-muted-foreground mt-4">
-                  Redirecting in a few seconds...
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+      <AuthLayout formTitle="All done!" formSubtitle="Your account has been created">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "16px" }}>
+          <CheckCircle size={56} color="#2e7d32" />
+          <AuthNotice variant="success">
+            Account created for <strong>{email}</strong>. Redirecting to login…
+          </AuthNotice>
+          <button
+            type="button"
+            onClick={() => navigate("/login")}
+            style={{
+              width: "100%",
+              padding: "13px",
+              background: "#1565c0",
+              color: "#fff",
+              border: "none",
+              borderRadius: "10px",
+              fontSize: "15px",
+              fontWeight: 700,
+              cursor: "pointer",
+              fontFamily: "'Nunito', sans-serif",
+            }}
+          >
+            Go to Login
+          </button>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary mb-4">
-            <Shield className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-display font-bold text-foreground">HR Portal</h1>
-          <p className="text-muted-foreground mt-2">Create your account</p>
+    <AuthLayout wide formTitle="Sign up" formSubtitle="Employees must be added by HR first">
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+
+        {/* Email with status icon */}
+        <div style={{ position: "relative" }}>
+          <AuthInput
+            label="E-mail address"
+            type="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={e => {
+              setEmail(e.target.value);
+              setEmailValid(null);
+              setEmployeeDetails(null);
+              setEmailAlreadyRegistered(false);
+              setUserHasPassword(false);
+            }}
+            required
+            disabled={loading}
+          />
+          <span style={{ position: "absolute", right: "12px", top: "34px", display: "flex", alignItems: "center" }}>
+            {checkingEmail ? (
+              <Loader2 size={16} style={{ animation: "spin 1s linear infinite", color: "#999" }} />
+            ) : emailValid && role === "employee" ? (
+              <CheckCircle size={16} color="#2e7d32" />
+            ) : emailValid === false && role === "employee" && email ? (
+              <AlertCircle size={16} color="#c62828" />
+            ) : null}
+          </span>
+          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
         </div>
-        
-        <Card className="border-border/50 shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-xl font-display">Register</CardTitle>
-            <CardDescription>Fill in your details to get started</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email *</Label>
-                <div className="relative">
-                  <Input 
-                    id="email" 
-                    type="email" 
-                    placeholder="you@company.com" 
-                    value={email} 
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setEmailValid(null);
-                      setEmployeeDetails(null);
-                      setEmailAlreadyRegistered(false);
-                    }} 
-                    required 
-                    disabled={loading}
-                    className={
-                      emailAlreadyRegistered || (emailValid === false && role === 'employee') 
-                        ? "border-red-500 pr-10" 
-                        : emailValid === true && role === 'employee' 
-                        ? "border-green-500 pr-10" 
-                        : ""
-                    }
-                    autoFocus
-                  />
-                  {checkingEmail && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                    </div>
-                  )}
-                  {!checkingEmail && emailValid === true && role === 'employee' && !emailAlreadyRegistered && (
-                    <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
-                  )}
-                  {!checkingEmail && (emailValid === false || emailAlreadyRegistered) && role === 'employee' && (
-                    <AlertCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
-                  )}
-                </div>
-                {role === 'employee' && emailValid === false && !checkingEmail && email && !emailAlreadyRegistered && (
-                  <p className="text-xs text-red-500 mt-1 flex items-start gap-1">
-                    <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                    <span>This email is not registered as an employee. Please contact HR to add you to the employee list first.</span>
-                  </p>
-                )}
-                {emailAlreadyRegistered && (
-                  <div className="text-xs text-red-500 mt-1 p-2 bg-red-50 dark:bg-red-950/20 rounded border border-red-200 dark:border-red-800">
-                    <p className="font-medium mb-1">⚠️ This email is already registered!</p>
-                    <p>Please <Link to="/login" className="text-primary hover:underline font-medium">login</Link> with your existing account or use a different email.</p>
-                  </div>
-                )}
-                {role === 'employee' && emailValid === true && !checkingEmail && employeeDetails && !emailAlreadyRegistered && (
-                  <div className="text-xs text-green-600 dark:text-green-400 mt-1 p-2 bg-green-50 dark:bg-green-950/20 rounded border border-green-200 dark:border-green-800">
-                    <p className="font-medium mb-1">✓ Employee Record Found!</p>
-                    <p>Name: {employeeDetails.firstName} {employeeDetails.lastName}</p>
-                    {employeeDetails.department && <p>Department: {employeeDetails.department}</p>}
-                    {employeeDetails.position && <p>Position: {employeeDetails.position}</p>}
-                  </div>
-                )}
-                {role === 'admin' && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Admin accounts can register without prior employee verification
-                  </p>
-                )}
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name *</Label>
-                <Input 
-                  id="name" 
-                  placeholder="John Doe" 
-                  value={name} 
-                  onChange={(e) => setName(e.target.value)} 
-                  required 
-                  disabled={loading}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="password">Password *</Label>
-                <div className="relative">
-                  <Input 
-                    id="password" 
-                    type={showPassword ? "text" : "password"} 
-                    placeholder="••••••••" 
-                    value={password} 
-                    onChange={(e) => setPassword(e.target.value)} 
-                    required 
-                    minLength={6}
-                    disabled={loading}
-                  />
-                  <button 
-                    type="button" 
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" 
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground">Password must be at least 6 characters</p>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                <div className="relative">
-                  <Input 
-                    id="confirmPassword" 
-                    type={showConfirmPassword ? "text" : "password"} 
-                    placeholder="••••••••" 
-                    value={confirmPassword} 
-                    onChange={(e) => setConfirmPassword(e.target.value)} 
-                    required 
-                    disabled={loading}
-                  />
-                  <button 
-                    type="button" 
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" 
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <Label>Role *</Label>
-                <Select 
-                  value={role} 
-                  onValueChange={(v: "admin" | "employee") => {
-                    setRole(v);
-                    if (v === 'admin') {
-                      setEmailValid(null);
-                      setEmployeeDetails(null);
-                      setEmailAlreadyRegistered(false);
-                    } else if (email) {
-                      checkEmailExists(email);
-                    }
-                  }} 
-                  disabled={loading}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select your role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="admin">Admin (HR)</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {role === "admin" 
-                    ? "Admins/HR have full access to manage employees, leaves, and certificates" 
-                    : "Employees can view their dashboard, submit leaves, and track performance"}
-                </p>
-              </div>
-              
-              {role === "employee" && (
-                <div className="space-y-2">
-                  <Label htmlFor="department">Department (Optional)</Label>
-                  <Input 
-                    id="department" 
-                    placeholder="e.g., IT, HR, Sales, Finance" 
-                    value={department} 
-                    onChange={(e) => setDepartment(e.target.value)} 
-                    disabled={loading}
-                  />
-                </div>
-              )}
-              
-              <Button 
-                type="submit" 
-                className="w-full" 
-                disabled={loading || (role === 'employee' && !emailValid && email !== '') || emailAlreadyRegistered}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Creating account...
-                  </>
-                ) : (
-                  "Create Account"
-                )}
-              </Button>
-            </form>
-            
-            <div className="mt-4 text-center text-sm text-muted-foreground">
-              Already have an account? <Link to="/login" className="text-primary hover:underline font-medium">Sign In</Link>
-            </div>
-            
-            <div className="mt-6 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5" />
-                <div>
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-400 mb-1">Registration Requirements:</p>
-                  <p className="text-xs text-amber-700 dark:text-amber-500">
-                    • Employees must first be registered in the employee database by HR<br />
-                    • Use the same email that was used in your employee record<br />
-                    • Admins can register directly without prior employee verification<br />
-                    • After registration, you'll receive OTP via email for login verification
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+
+        {role === "employee" && emailValid === false && email && !checkingEmail && !emailAlreadyRegistered && (
+          <AuthNotice variant="error">Email not in HR employee list. Contact HR first.</AuthNotice>
+        )}
+        {emailAlreadyRegistered && userHasPassword && (
+          <AuthNotice variant="error">
+            Already registered.{" "}
+            <Link to="/login" style={{ color: "#c62828", fontWeight: 700 }}>Login</Link> instead.
+          </AuthNotice>
+        )}
+        {emailValid && employeeDetails && (
+          <AuthNotice variant="success">
+            ✓ Employee: {employeeDetails.firstName} {employeeDetails.lastName}
+            {employeeDetails.department ? ` · ${employeeDetails.department}` : ""}
+          </AuthNotice>
+        )}
+
+        <AuthInput
+          label="Full name"
+          placeholder="Your full name"
+          value={name}
+          onChange={e => setName(e.target.value)}
+          required
+          disabled={loading}
+        />
+
+        {/* Two-column layout for passwords */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ position: "relative" }}>
+            <AuthInput
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Min 6 characters"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              minLength={6}
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              style={{ position: "absolute", right: "12px", top: "34px", background: "none", border: "none", cursor: "pointer", color: "#999" }}
+            >
+              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
+          <div style={{ position: "relative" }}>
+            <AuthInput
+              label="Confirm password"
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="Repeat password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              required
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              style={{ position: "absolute", right: "12px", top: "34px", background: "none", border: "none", cursor: "pointer", color: "#999" }}
+            >
+              {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Role + Department in two columns */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <AuthSelect
+            label="Role"
+            value={role}
+            onChange={e => {
+              const v = e.target.value as "admin" | "employee";
+              setRole(v);
+              if (v === "admin") {
+                setEmailValid(null);
+                setEmployeeDetails(null);
+              } else if (email) checkEmailExists(email);
+            }}
+            disabled={loading}
+          >
+            <option value="employee">Employee</option>
+            <option value="admin">Admin (HR)</option>
+          </AuthSelect>
+
+          {role === "employee" && (
+            <AuthInput
+              label="Department (optional)"
+              value={department}
+              onChange={e => setDepartment(e.target.value)}
+              disabled={loading}
+              placeholder="e.g. Engineering"
+            />
+          )}
+        </div>
+
+        <AuthPrimaryButton loading={loading} disabled={isSubmitDisabled}>
+          {emailAlreadyRegistered && !userHasPassword ? "Set Password" : "Create Account"}
+        </AuthPrimaryButton>
+
+        {/* <AuthNotice>
+          Employees must exist in HR records. Admins can register without prior verification.
+        </AuthNotice> */}
+
+        <p style={{ textAlign: "center", fontSize: "13px", color: "#888" }}>
+          Already registered?{" "}
+          <Link to="/login" style={{ color: "#1565c0", fontWeight: 700, textDecoration: "none" }}>
+            Sign in
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 };
 

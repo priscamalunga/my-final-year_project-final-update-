@@ -10,7 +10,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.util.Base64;
 import java.util.Date;
 
 @Component
@@ -39,6 +38,7 @@ public class JwtTokenProvider {
         }
         byte[] keyBytes = paddedSecret.substring(0, 32).getBytes();
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
+        logger.info("JWT Token Provider initialized successfully");
     }
 
     public String generateToken(Authentication authentication) {
@@ -47,12 +47,15 @@ public class JwtTokenProvider {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationInMs);
 
-        return Jwts.builder()
+        String token = Jwts.builder()
                 .subject(Long.toString(userPrincipal.getId()))
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(secretKey, Jwts.SIG.HS256)  // Changed to HS256
+                .signWith(secretKey, Jwts.SIG.HS256)
                 .compact();
+        
+        logger.debug("Generated JWT token for user ID: {}", userPrincipal.getId());
+        return token;
     }
 
     public Long getUserIdFromJWT(String token) {

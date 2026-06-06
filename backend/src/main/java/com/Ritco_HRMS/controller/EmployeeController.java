@@ -1,242 +1,4 @@
 
-// package com.Ritco_HRMS.controller;
-
-// import com.Ritco_HRMS.dto.CreateEmployeeRequest;
-// import com.Ritco_HRMS.dto.EmployeeSimpleDTO;
-// import com.Ritco_HRMS.model.Employee;
-// import com.Ritco_HRMS.service.EmployeeService;
-// import jakarta.validation.Valid;
-// import org.springframework.beans.factory.annotation.Autowired;
-// import org.springframework.http.ResponseEntity;
-// import org.springframework.web.bind.annotation.*;
-
-// import java.util.List;
-// import java.util.HashMap;
-// import java.util.Map;
-// import java.util.stream.Collectors;
-
-// @RestController
-// @RequestMapping("/api/employees")
-// @CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"}, 
-//              allowedHeaders = "*",
-//              allowCredentials = "true",
-//              methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, 
-//                        RequestMethod.DELETE, RequestMethod.OPTIONS})
-// public class EmployeeController {
-
-//     private final EmployeeService employeeService;
-
-//     @Autowired
-//     public EmployeeController(EmployeeService employeeService) {
-//         this.employeeService = employeeService;
-//     }
-
-//     @GetMapping
-//     public ResponseEntity<Map<String, Object>> getAllEmployees() {
-//         try {
-//             List<Employee> employees = employeeService.getAllEmployees();
-//             List<EmployeeSimpleDTO> dtos = employees.stream().map(emp -> {
-//                 EmployeeSimpleDTO dto = new EmployeeSimpleDTO();
-//                 dto.setEmployeeId(emp.getEmployeeId());
-//                 dto.setFirstName(emp.getFirstName());
-//                 dto.setLastName(emp.getLastName());
-//                 dto.setMiddleName(emp.getMiddleName());
-//                 dto.setEmail(emp.getEmail());
-//                 dto.setPhoneNumber1(emp.getPhoneNumber1());
-//                 dto.setPhoneNumber2(emp.getPhoneNumber2());
-//                 dto.setDepartment(emp.getDepartment());
-//                 dto.setJobTitle(emp.getJobTitle());
-//                 dto.setStartDate(emp.getStartDate());
-//                 dto.setSalary(emp.getSalary());
-//                 dto.setEmploymentType(emp.getEmploymentType());
-//                 dto.setGender(emp.getGender());
-//                 dto.setCityOfResidence(emp.getCityOfResidence());
-//                 dto.setResidentialAddress(emp.getResidentialAddress());
-//                 dto.setNextOfKinName(emp.getNextOfKinName());
-//                 dto.setNextOfKinRelationship(emp.getNextOfKinRelationship());
-//                 dto.setNextOfKinPhone(emp.getNextOfKinPhone());
-//                 dto.setNextOfKinAddress(emp.getNextOfKinAddress());
-//                 dto.setStatus(emp.getStatus() != null ? emp.getStatus() : "Active");
-                
-//                 if (emp.getBranch() != null) {
-//                     dto.setBranchId(emp.getBranch().getBranchId());
-//                     dto.setBranchName(emp.getBranch().getBranchName());
-//                 }
-                
-//                 if (emp.getAssignedVehicle() != null) {
-//                     dto.setAssignedVehicleId(emp.getAssignedVehicle().getVehicleId());
-//                     dto.setVehicleRegistrationNumber(emp.getAssignedVehicle().getRegistrationNumber());
-//                 }
-                
-//                 return dto;
-//             }).collect(Collectors.toList());
-            
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("data", dtos);
-//             response.put("count", dtos.size());
-            
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(500).body(errorResponse);
-//         }
-//     }
-    
-//     @GetMapping("/count")
-//     public ResponseEntity<Map<String, Object>> getEmployeeCount() {
-//         try {
-//             List<Employee> employees = employeeService.getAllEmployees();
-//             long activeCount = employees.stream()
-//                 .filter(e -> e.getStatus() == null || "Active".equals(e.getStatus()))
-//                 .count();
-//             long onLeaveCount = employees.stream()
-//                 .filter(e -> "On Leave".equals(e.getStatus()))
-//                 .count();
-            
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("total", employees.size());
-//             response.put("active", activeCount);
-//             response.put("onLeave", onLeaveCount);
-            
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(500).body(errorResponse);
-//         }
-//     }
-
-//     @GetMapping("/{id}")
-//     public ResponseEntity<Map<String, Object>> getEmployeeById(@PathVariable Long id) {
-//         try {
-//             Employee employee = employeeService.getEmployeeById(id);
-//             if (employee == null) {
-//                 Map<String, Object> errorResponse = new HashMap<>();
-//                 errorResponse.put("success", false);
-//                 errorResponse.put("message", "Employee not found");
-//                 return ResponseEntity.status(404).body(errorResponse);
-//             }
-            
-//             EmployeeSimpleDTO dto = new EmployeeSimpleDTO();
-//             dto.setEmployeeId(employee.getEmployeeId());
-//             dto.setFirstName(employee.getFirstName());
-//             dto.setLastName(employee.getLastName());
-//             dto.setMiddleName(employee.getMiddleName());
-//             dto.setEmail(employee.getEmail());
-//             dto.setPhoneNumber1(employee.getPhoneNumber1());
-//             dto.setPhoneNumber2(employee.getPhoneNumber2());
-//             dto.setDepartment(employee.getDepartment());
-//             dto.setJobTitle(employee.getJobTitle());
-//             dto.setStartDate(employee.getStartDate());
-//             dto.setSalary(employee.getSalary());
-//             dto.setEmploymentType(employee.getEmploymentType());
-//             dto.setGender(employee.getGender());
-//             dto.setCityOfResidence(employee.getCityOfResidence());
-//             dto.setResidentialAddress(employee.getResidentialAddress());
-//             dto.setNextOfKinName(employee.getNextOfKinName());
-//             dto.setNextOfKinRelationship(employee.getNextOfKinRelationship());
-//             dto.setNextOfKinPhone(employee.getNextOfKinPhone());
-//             dto.setNextOfKinAddress(employee.getNextOfKinAddress());
-//             dto.setStatus(employee.getStatus() != null ? employee.getStatus() : "Active");
-            
-//             if (employee.getBranch() != null) {
-//                 dto.setBranchId(employee.getBranch().getBranchId());
-//                 dto.setBranchName(employee.getBranch().getBranchName());
-//             }
-            
-//             if (employee.getAssignedVehicle() != null) {
-//                 dto.setAssignedVehicleId(employee.getAssignedVehicle().getVehicleId());
-//                 dto.setVehicleRegistrationNumber(employee.getAssignedVehicle().getRegistrationNumber());
-//             }
-            
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("data", dto);
-            
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(500).body(errorResponse);
-//         }
-//     }
-
-//     @PostMapping
-//     public ResponseEntity<Map<String, Object>> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
-//         try {
-//             Employee saved = employeeService.createEmployee(request);
-            
-//             EmployeeSimpleDTO dto = new EmployeeSimpleDTO();
-//             dto.setEmployeeId(saved.getEmployeeId());
-//             dto.setFirstName(saved.getFirstName());
-//             dto.setLastName(saved.getLastName());
-//             dto.setEmail(saved.getEmail());
-//             dto.setDepartment(saved.getDepartment());
-//             dto.setStatus("Active");
-            
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("message", "Employee created successfully");
-//             response.put("data", dto);
-            
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(400).body(errorResponse);
-//         }
-//     }
-
-//     @PutMapping("/{id}")
-//     public ResponseEntity<Map<String, Object>> updateEmployee(@PathVariable Long id, @Valid @RequestBody Employee employeeDetails) {
-//         try {
-//             Employee updated = employeeService.updateEmployee(id, employeeDetails);
-//             if (updated == null) {
-//                 Map<String, Object> errorResponse = new HashMap<>();
-//                 errorResponse.put("success", false);
-//                 errorResponse.put("message", "Employee not found");
-//                 return ResponseEntity.status(404).body(errorResponse);
-//             }
-            
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("message", "Employee updated successfully");
-            
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(400).body(errorResponse);
-//         }
-//     }
-
-//     @DeleteMapping("/{id}")
-//     public ResponseEntity<Map<String, Object>> deleteEmployee(@PathVariable Long id) {
-//         try {
-//             employeeService.deleteEmployee(id);
-//             Map<String, Object> response = new HashMap<>();
-//             response.put("success", true);
-//             response.put("message", "Employee deleted successfully");
-//             return ResponseEntity.ok(response);
-//         } catch (Exception e) {
-//             Map<String, Object> errorResponse = new HashMap<>();
-//             errorResponse.put("success", false);
-//             errorResponse.put("message", e.getMessage());
-//             return ResponseEntity.status(400).body(errorResponse);
-//         }
-//     }
-// }
-
-
-
 package com.Ritco_HRMS.controller;
 
 import com.Ritco_HRMS.dto.CreateEmployeeRequest;
@@ -251,11 +13,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/employees")
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"},
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000", "http://localhost:8081"},
              allowedHeaders = "*",
              allowCredentials = "true",
              methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT,
@@ -269,7 +32,7 @@ public class EmployeeController {
         this.employeeService = employeeService;
     }
 
-    // ── Helper: map Employee → EmployeeSimpleDTO (all fields) ─────────────────
+    // ── Helper: map Employee → EmployeeSimpleDTO ─────────────────────────────────
     private EmployeeSimpleDTO toDTO(Employee emp) {
         EmployeeSimpleDTO dto = new EmployeeSimpleDTO();
         dto.setEmployeeId(emp.getEmployeeId());
@@ -282,16 +45,16 @@ public class EmployeeController {
         dto.setDepartment(emp.getDepartment());
         dto.setJobTitle(emp.getJobTitle());
         dto.setStartDate(emp.getStartDate());
-        dto.setDateOfBirth(emp.getDateOfBirth());           // ← was missing
+        dto.setDateOfBirth(emp.getDateOfBirth());
         dto.setSalary(emp.getSalary());
-        dto.setBasicSalary(emp.getBasicSalary());           // ← was missing
-        dto.setAllowances(emp.getAllowances());              // ← was missing
-        dto.setDeductions(emp.getDeductions());              // ← was missing
+        dto.setBasicSalary(emp.getBasicSalary());
+        dto.setAllowances(emp.getAllowances());
+        dto.setDeductions(emp.getDeductions());
         dto.setEmploymentType(emp.getEmploymentType());
         dto.setGender(emp.getGender());
-        dto.setNationalId(emp.getNationalId());             // ← was missing
-        dto.setEmployeeCode(emp.getEmployeeCode());         // ← was missing
-        dto.setProfilePicture(emp.getProfilePicture());     // ← was missing (avatars & edit dialog)
+        dto.setNationalId(emp.getNationalId());
+        dto.setEmployeeCode(emp.getEmployeeCode());
+        dto.setProfilePicture(emp.getProfilePicture());
         dto.setCityOfResidence(emp.getCityOfResidence());
         dto.setResidentialAddress(emp.getResidentialAddress());
         dto.setNextOfKinName(emp.getNextOfKinName());
@@ -300,9 +63,12 @@ public class EmployeeController {
         dto.setNextOfKinAddress(emp.getNextOfKinAddress());
         dto.setStatus(emp.getStatus() != null ? emp.getStatus() : "Active");
 
+        // ✅ FIX: Proper branch mapping
         if (emp.getBranch() != null) {
             dto.setBranchId(emp.getBranch().getBranchId());
             dto.setBranchName(emp.getBranch().getBranchName());
+        } else {
+            dto.setBranchName("Not Assigned");
         }
 
         if (emp.getAssignedVehicle() != null) {
@@ -311,6 +77,43 @@ public class EmployeeController {
         }
 
         return dto;
+    }
+
+    // ── GET /api/employees/check-exists ───────────────────────────────────────
+    @GetMapping("/check-exists")
+    public ResponseEntity<Map<String, Object>> checkEmployeeExists(@RequestParam String email) {
+        try {
+            Optional<Employee> employeeOpt = employeeService.findByEmail(email);
+            
+            Map<String, Object> response = new HashMap<>();
+            
+            if (employeeOpt.isPresent()) {
+                Employee employee = employeeOpt.get();
+                Map<String, Object> employeeMap = new HashMap<>();
+                employeeMap.put("firstName", employee.getFirstName());
+                employeeMap.put("lastName", employee.getLastName());
+                employeeMap.put("email", employee.getEmail());
+                employeeMap.put("department", employee.getDepartment());
+                employeeMap.put("position", employee.getJobTitle());
+                employeeMap.put("role", employee.getEmploymentType());
+                employeeMap.put("branchId", employee.getBranch() != null ? employee.getBranch().getBranchId() : null);
+                employeeMap.put("branchName", employee.getBranch() != null ? employee.getBranch().getBranchName() : null);
+                
+                response.put("success", true);
+                response.put("exists", true);
+                response.put("employee", employeeMap);
+            } else {
+                response.put("success", true);
+                response.put("exists", false);
+            }
+            
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.status(500).body(errorResponse);
+        }
     }
 
     // ── GET /api/employees ────────────────────────────────────────────────────
@@ -385,8 +188,6 @@ public class EmployeeController {
     }
 
     // ── PUT /api/employees/{id} ───────────────────────────────────────────────
-    // Accept CreateEmployeeRequest (same JSON shape the frontend sends) instead
-    // of the raw Employee JPA entity, which cannot be cleanly deserialized.
     @PutMapping("/{id}")
     public ResponseEntity<Map<String, Object>> updateEmployee(
             @PathVariable Long id,
